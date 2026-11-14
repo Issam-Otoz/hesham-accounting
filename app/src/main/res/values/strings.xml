@@ -85,4 +85,74 @@
     <string name="category_add_new">إضافة صنف جديد</string>
 
     <string name="date_not_available">—</string>
+
+    <string name="action_done">تم</string>
+    <string name="action_print">طباعة</string>
+    <string name="action_send">إرسال</string>
+
+    <string name="low_stock_channel_name">تنبيهات المخزون المنخفض</string>
+    <string name="low_stock_notification_title">تنبيه نقص المخزون</string>
+    <string name="low_stock_notification_body">%1$s - الكمية المتبقية: %2$d</string>
+
+    <string name="pick_customer_search_hint">ابحث عن عميل</string>
+    <string name="pick_customer_balance">الرصيد</string>
+
+    <string name="category_picker_search_hint">ابحث عن صنف</string>
+    <string name="category_all">الكل</string>
+    <string name="items_grid_total_label">المجموع الكلي</string>
+    <string name="items_grid_finish">انهاء</string>
+
+    <string name="cart_title">الفاتورة</string>
+    <string name="cart_pay_button">الدفع</string>
+
+    <string name="payment_title">الدفع</string>
+    <string name="payment_choose_method">اختر طريقة الدفع :</string>
+    <string name="payment_cash_usd">نقد دولار</string>
+    <string name="payment_conversion_rate">تحويل العملة</string>
+    <string name="payment_cash_syp">نقد سوري</string>
+    <string name="payment_debt">دين</string>
+    <string name="payment_rate_display">1 USD = SP%1$s</string>
+
+    <string name="invoice_success_title">تم الدفع بنجاح</string>
+    <string name="invoice_success_number">فاتورة %1$s</string>
+
+    <string name="invoices_column_number">الرقم</string>
+    <string name="invoices_column_invoice_number">رقم الفاتورة</string>
+    <string name="invoices_column_customer">العميل</string>
+    <string name="invoices_column_date">التاريخ</string>
+    <string name="invoices_column_total">قيمة الفاتورة</string>
+    <string name="invoices_column_balance">الرصيد</string>
+
+    <string name="invoice_detail_title">فاتورة مبيعات</string>
+    <string name="invoice_detail_number_label">رقم الفاتورة</string>
+    <string name="invoice_detail_customer_label">العميل</string>
+    <string name="invoice_detail_date_label">التاريخ</string>
+    <string name="invoice_line_column_number">الرقم</string>
+    <string name="invoice_line_column_item">القطعة</string>
+    <string name="invoice_line_column_price">السعر</string>
+    <string name="invoice_line_column_qty">العدد</string>
+    <string name="invoice_line_column_total">الإجمالي</string>
+    <string name="invoice_detail_total_usd">مجموع الفاتورة بالدولار</string>
+    <string name="invoice_detail_conversion_rate">قيمة التحويل</string>
+    <string name="invoice_detail_cash_usd">نقداً دولار</string>
+    <string name="invoice_detail_cash_syp">نقداً سوري</string>
+    <string name="invoice_detail_balance_after">الرصيد بعد الفاتورة</string>
+
+    <string name="statement_column_number">الرقم</string>
+    <string name="statement_column_doc_type">نوع المستند</string>
+    <string name="statement_column_doc_number">رقم المستند</string>
+    <string name="statement_column_date">التاريخ</string>
+    <string name="statement_column_amount">قيمة المستند</string>
+    <string name="statement_column_balance">الرصيد</string>
+    <string name="statement_doc_type_invoice">فاتورة</string>
+    <string name="statement_doc_type_receipt">سند قبض</string>
+
+    <string name="movement_column_number">الرقم</string>
+    <string name="movement_column_doc_type">نوع المستند</string>
+    <string name="movement_column_doc_number">رقم المستند</string>
+    <string name="movement_column_date">التاريخ</string>
+    <string name="movement_column_qty">العدد</string>
+    <string name="movement_column_price">السعر</string>
+    <string name="movement_doc_type_sale">فاتورة مبيعات</string>
+    <string name="movement_doc_type_purchase">فاتورة مشتريات</string>
 </resources>

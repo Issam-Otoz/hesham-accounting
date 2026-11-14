@@ -7,6 +7,7 @@ import androidx.room.Query
 import androidx.room.Update
 import com.hesham.pos.core.database.entities.CustomerEntity
 import com.hesham.pos.core.domain.Money
+import java.time.Instant
 import kotlinx.coroutines.flow.Flow
 
 @Dao
@@ -24,6 +25,9 @@ interface CustomerDao {
     @Query("SELECT * FROM customers WHERE id = :id")
     suspend fun getById(id: Long): CustomerEntity?
 
+    @Query("SELECT * FROM customers WHERE id = :id")
+    fun observeById(id: Long): Flow<CustomerEntity?>
+
     @Query("SELECT * FROM customers ORDER BY name")
     fun observeAll(): Flow<List<CustomerEntity>>
 
@@ -35,4 +39,7 @@ interface CustomerDao {
 
     @Query("UPDATE customers SET balance = :balance WHERE id = :id")
     suspend fun updateBalance(id: Long, balance: Money)
+
+    @Query("UPDATE customers SET balance = :balance, lastVisit = :lastVisit WHERE id = :id")
+    suspend fun updateBalanceAndLastVisit(id: Long, balance: Money, lastVisit: Instant)
 }

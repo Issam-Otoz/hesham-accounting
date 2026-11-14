@@ -2,20 +2,54 @@ package com.hesham.pos.feature.inventory
 
 import com.hesham.pos.core.database.dao.EntityCodeSequenceDao
 import com.hesham.pos.core.database.dao.ItemDao
+import com.hesham.pos.core.database.dao.PurchaseInvoiceDao
+import com.hesham.pos.core.database.dao.SalesInvoiceDao
 import com.hesham.pos.core.database.entities.EntityCodeSequenceEntity
 import com.hesham.pos.core.database.entities.ItemEntity
 import com.hesham.pos.core.domain.Money
 import javax.inject.Inject
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.map
 
 class ItemsRepository @Inject constructor(
     private val itemDao: ItemDao,
     private val entityCodeSequenceDao: EntityCodeSequenceDao,
+    private val salesInvoiceDao: SalesInvoiceDao,
+    private val purchaseInvoiceDao: PurchaseInvoiceDao,
 ) {
     fun observe(query: String): Flow<List<ItemEntity>> =
         if (query.isBlank()) itemDao.observeAll() else itemDao.search(query)
 
     suspend fun getById(id: Long): ItemEntity? = itemDao.getById(id)
+
+    fun observeById(id: Long): Flow<ItemEntity?> = itemDao.observeById(id)
+
+    /** Sales and purchase lines for the item, merged and sorted newest-first (designer note 33:1542). */
+    fun observeMovement(itemId: Long): Flow<List<MovementEntry>> = combine(
+        salesInvoiceDao.observeLinesForItem(itemId),
+        purchaseInvoiceDao.observeLinesForItem(itemId),
+    ) { saleLines, purchaseLines -> saleLines to purchaseLines }
+        .map { (saleLines, purchaseLines) ->
+            val sales = saleLines.map { line ->
+                val invoice = salesInvoiceDao.getById(line.invoiceId)
+                MovementEntry.SaleEntry(
+                    date = invoice?.date ?: java.time.Instant.EPOCH,
+                    docNumber = invoice?.number.orEmpty(),
+                    qty = line.qty,
+                    price = line.unitPriceUsd,
+                )
+            }
+            val purchases = purchaseLines.map { line ->
+                val purchase = purchaseInvoiceDao.getById(line.purchaseId)
+                MovementEntry.PurchaseEntry(
+                    date = purchase?.date ?: java.time.Instant.EPOCH,
+                    docNumber = purchase?.number.orEmpty(),
+                    qty = line.qty,
+                )
+            }
+            (sales + purchases).sortedByDescending { it.date }
+        }
 
     /** Non-consuming preview of the code the next new item will get, e.g. "0W0001". */
     suspend fun previewNextCode(): String {

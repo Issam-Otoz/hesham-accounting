@@ -23,6 +23,9 @@ interface ItemDao {
     @Query("SELECT * FROM items WHERE id = :id")
     suspend fun getById(id: Long): ItemEntity?
 
+    @Query("SELECT * FROM items WHERE id = :id")
+    fun observeById(id: Long): Flow<ItemEntity?>
+
     @Query("SELECT * FROM items ORDER BY name")
     fun observeAll(): Flow<List<ItemEntity>>
 
@@ -38,6 +41,6 @@ interface ItemDao {
     @Query("SELECT * FROM items WHERE qtyOnHand <= lowStockThreshold ORDER BY name")
     fun observeLowStock(): Flow<List<ItemEntity>>
 
-    @Query("UPDATE items SET qtyOnHand = qtyOnHand + :delta WHERE id = :id")
-    suspend fun adjustQty(id: Long, delta: Int)
+    @Query("UPDATE items SET qtyOnHand = qtyOnHand + :delta, lastMovementAt = :movementAt WHERE id = :id")
+    suspend fun adjustQty(id: Long, delta: Int, movementAt: Long)
 }

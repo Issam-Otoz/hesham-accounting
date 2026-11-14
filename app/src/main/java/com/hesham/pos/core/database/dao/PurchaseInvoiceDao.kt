@@ -27,6 +27,9 @@ interface PurchaseInvoiceDao {
     @Query("SELECT * FROM purchase_lines WHERE purchaseId = :purchaseId")
     suspend fun linesForPurchase(purchaseId: Long): List<PurchaseLineEntity>
 
+    @Query("SELECT * FROM purchase_invoices WHERE id = :id")
+    suspend fun getById(id: Long): PurchaseInvoiceEntity?
+
     @Query("SELECT * FROM purchase_invoices ORDER BY date DESC")
     fun observeAll(): Flow<List<PurchaseInvoiceEntity>>
 

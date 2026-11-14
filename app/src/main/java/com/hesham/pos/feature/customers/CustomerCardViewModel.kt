@@ -9,8 +9,10 @@ import com.hesham.pos.navigation.CustomerCard
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
 data class CustomerCardUiState(
@@ -26,20 +28,20 @@ class CustomerCardViewModel @Inject constructor(
 
     private val customerId: Long = savedStateHandle.toRoute<CustomerCard>().id
 
-    private val _uiState = MutableStateFlow(CustomerCardUiState())
-    val uiState: StateFlow<CustomerCardUiState> = _uiState.asStateFlow()
+    private val deleted = MutableStateFlow(false)
 
-    init {
-        viewModelScope.launch {
-            _uiState.value = CustomerCardUiState(customer = repository.getById(customerId))
-        }
-    }
+    /** Observes (not a one-shot fetch) so edits made elsewhere refresh this screen on return. */
+    val uiState: StateFlow<CustomerCardUiState> = combine(
+        repository.observeById(customerId),
+        deleted,
+    ) { customer, isDeleted -> CustomerCardUiState(customer, isDeleted) }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), CustomerCardUiState())
 
     fun onDelete() {
-        val customer = _uiState.value.customer ?: return
+        val customer = uiState.value.customer ?: return
         viewModelScope.launch {
             repository.delete(customer)
-            _uiState.value = _uiState.value.copy(deleted = true)
+            deleted.value = true
         }
     }
 }

@@ -1,22 +1,41 @@
 package com.hesham.pos.navigation
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.res.stringResource
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
+import androidx.navigation.compose.navigation
 import androidx.navigation.compose.rememberNavController
+import androidx.navigation.toRoute
 import com.hesham.pos.R
+import com.hesham.pos.core.domain.Money
 import com.hesham.pos.feature.customers.CustomerCardRoute
 import com.hesham.pos.feature.customers.CustomerEditRoute
 import com.hesham.pos.feature.customers.CustomerListRoute
+import com.hesham.pos.feature.customers.CustomerStatementRoute
 import com.hesham.pos.feature.home.HomeDestination
 import com.hesham.pos.feature.home.HomeScreen
 import com.hesham.pos.feature.inventory.CategoryEditRoute
 import com.hesham.pos.feature.inventory.ItemCardRoute
 import com.hesham.pos.feature.inventory.ItemEditRoute
 import com.hesham.pos.feature.inventory.ItemListRoute
+import com.hesham.pos.feature.inventory.ItemMovementRoute
 import com.hesham.pos.feature.placeholder.PlaceholderScreen
+import com.hesham.pos.feature.sales.CartScreen
+import com.hesham.pos.feature.sales.InvoiceDetailRoute
+import com.hesham.pos.feature.sales.InvoiceSuccessScreen
+import com.hesham.pos.feature.sales.ItemsScreen
+import com.hesham.pos.feature.sales.NewInvoiceViewModel
+import com.hesham.pos.feature.sales.PaymentScreen
+import com.hesham.pos.feature.sales.PickCustomerScreen
+import com.hesham.pos.feature.sales.SalesInvoiceListRoute
 import com.hesham.pos.feature.settings.SettingsScreen
 
 @Composable
@@ -27,12 +46,10 @@ fun AppNavHost(navController: NavHostController = rememberNavController()) {
         composable<Home> {
             HomeScreen(
                 onNavigate = { destination -> navController.navigate(destination.toRoute()) },
-                onNotificationsClick = { /* Phase 3: low-stock notifications */ },
+                onNotificationsClick = { /* bell icon has no dedicated screen in the design */ },
             )
         }
-        composable<NewInvoice> { PlaceholderScreen(stringResource(R.string.home_new_invoice), back) }
         composable<NewReceipt> { PlaceholderScreen(stringResource(R.string.home_new_receipt), back) }
-        composable<SalesInvoices> { PlaceholderScreen(stringResource(R.string.home_sales_invoices), back) }
         composable<PurchaseInvoices> { PlaceholderScreen(stringResource(R.string.home_purchase_invoices), back) }
         composable<Reports> { PlaceholderScreen(stringResource(R.string.home_reports), back) }
         composable<Settings> { SettingsScreen(onBack = back) }
@@ -48,10 +65,11 @@ fun AppNavHost(navController: NavHostController = rememberNavController()) {
             CustomerCardRoute(
                 onBack = back,
                 onEdit = { id -> navController.navigate(CustomerEdit(id)) },
-                onMovement = { /* Phase 3: customer statement */ },
+                onMovement = { id -> navController.navigate(CustomerStatement(id)) },
             )
         }
         composable<CustomerEdit> { CustomerEditRoute(onBack = back) }
+        composable<CustomerStatement> { CustomerStatementRoute(onBack = back) }
 
         composable<Inventory> {
             ItemListRoute(
@@ -64,7 +82,7 @@ fun AppNavHost(navController: NavHostController = rememberNavController()) {
             ItemCardRoute(
                 onBack = back,
                 onEdit = { id -> navController.navigate(ItemEdit(id)) },
-                onMovement = { /* Phase 3: item movement */ },
+                onMovement = { id -> navController.navigate(ItemMovement(id)) },
             )
         }
         composable<ItemEdit> {
@@ -74,11 +92,96 @@ fun AppNavHost(navController: NavHostController = rememberNavController()) {
             )
         }
         composable<CategoryEdit> { CategoryEditRoute(onBack = back) }
+        composable<ItemMovement> { ItemMovementRoute(onBack = back) }
+
+        composable<SalesInvoices> {
+            SalesInvoiceListRoute(
+                onBack = back,
+                onInvoiceClick = { id -> navController.navigate(InvoiceDetail(id)) },
+            )
+        }
+        composable<InvoiceDetail> { InvoiceDetailRoute(onBack = back) }
+
+        navigation<NewInvoiceGraph>(startDestination = NewInvoicePickCustomer) {
+            composable<NewInvoicePickCustomer> { entry ->
+                val viewModel = entry.sharedNewInvoiceViewModel(navController)
+                val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+                PickCustomerScreen(
+                    uiState = uiState,
+                    onBack = back,
+                    onQueryChange = viewModel::onCustomerSearchChange,
+                    onSelectCustomer = viewModel::selectCustomer,
+                    onDone = { navController.navigate(NewInvoiceItems) },
+                )
+            }
+            composable<NewInvoiceItems> { entry ->
+                val viewModel = entry.sharedNewInvoiceViewModel(navController)
+                val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+                ItemsScreen(
+                    uiState = uiState,
+                    onBack = back,
+                    onSelectCategory = viewModel::selectCategory,
+                    onIncrementQty = viewModel::incrementQty,
+                    onDecrementQty = viewModel::decrementQty,
+                    onPriceChange = { itemId, text -> viewModel.setPrice(itemId, Money.of(text.ifBlank { "0" })) },
+                    onFinish = { navController.navigate(NewInvoiceCart) },
+                )
+            }
+            composable<NewInvoiceCart> { entry ->
+                val viewModel = entry.sharedNewInvoiceViewModel(navController)
+                val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+                CartScreen(
+                    uiState = uiState,
+                    onBack = back,
+                    onIncrementQty = viewModel::incrementQty,
+                    onDecrementQty = viewModel::decrementQty,
+                    onRemove = viewModel::removeFromCart,
+                    onPay = { navController.navigate(NewInvoicePayment) },
+                )
+            }
+            composable<NewInvoicePayment> { entry ->
+                val viewModel = entry.sharedNewInvoiceViewModel(navController)
+                val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+                PaymentScreen(
+                    uiState = uiState,
+                    onBack = back,
+                    onCashUsdButton = viewModel::onCashUsdButtonClick,
+                    onCashUsdChange = viewModel::onCashUsdChange,
+                    onConversionRateChange = viewModel::onConversionRateChange,
+                    onCashSypChange = viewModel::onCashSypChange,
+                    onDebtButton = viewModel::onDebtButtonClick,
+                    onDone = {
+                        viewModel.confirmInvoice()
+                    },
+                )
+                val invoiceNumber = uiState.createdInvoiceNumber
+                if (invoiceNumber != null) {
+                    LaunchedEffect(invoiceNumber) {
+                        navController.navigate(NewInvoiceSuccess(invoiceNumber)) {
+                            popUpTo<NewInvoiceGraph> { inclusive = true }
+                        }
+                    }
+                }
+            }
+            composable<NewInvoiceSuccess> { entry ->
+                val route: NewInvoiceSuccess = entry.toRoute()
+                InvoiceSuccessScreen(
+                    invoiceNumber = route.invoiceNumber,
+                    onDone = { navController.popBackStack(Home, inclusive = false) },
+                )
+            }
+        }
     }
 }
 
+@Composable
+private fun NavBackStackEntry.sharedNewInvoiceViewModel(navController: NavHostController): NewInvoiceViewModel {
+    val parentEntry = remember(this) { navController.getBackStackEntry(NewInvoiceGraph) }
+    return hiltViewModel(parentEntry)
+}
+
 private fun HomeDestination.toRoute(): Route = when (this) {
-    HomeDestination.NewInvoice -> NewInvoice
+    HomeDestination.NewInvoice -> NewInvoiceGraph
     HomeDestination.NewReceipt -> NewReceipt
     HomeDestination.SalesInvoices -> SalesInvoices
     HomeDestination.PurchaseInvoices -> PurchaseInvoices

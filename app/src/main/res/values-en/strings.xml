@@ -84,4 +84,74 @@
     <string name="category_add_new">Add New Category</string>
 
     <string name="date_not_available">—</string>
+
+    <string name="action_done">Done</string>
+    <string name="action_print">Print</string>
+    <string name="action_send">Send</string>
+
+    <string name="low_stock_channel_name">Low Stock Alerts</string>
+    <string name="low_stock_notification_title">Low Stock Alert</string>
+    <string name="low_stock_notification_body">%1$s - remaining quantity: %2$d</string>
+
+    <string name="pick_customer_search_hint">Search for a customer</string>
+    <string name="pick_customer_balance">Balance</string>
+
+    <string name="category_picker_search_hint">Search for a category</string>
+    <string name="category_all">All</string>
+    <string name="items_grid_total_label">Total</string>
+    <string name="items_grid_finish">Finish</string>
+
+    <string name="cart_title">Invoice</string>
+    <string name="cart_pay_button">Pay</string>
+
+    <string name="payment_title">Payment</string>
+    <string name="payment_choose_method">Choose payment method:</string>
+    <string name="payment_cash_usd">Cash USD</string>
+    <string name="payment_conversion_rate">Conversion Rate</string>
+    <string name="payment_cash_syp">Cash SYP</string>
+    <string name="payment_debt">Debt</string>
+    <string name="payment_rate_display">1 USD = SP%1$s</string>
+
+    <string name="invoice_success_title">Payment Successful</string>
+    <string name="invoice_success_number">Invoice %1$s</string>
+
+    <string name="invoices_column_number">#</string>
+    <string name="invoices_column_invoice_number">Invoice #</string>
+    <string name="invoices_column_customer">Customer</string>
+    <string name="invoices_column_date">Date</string>
+    <string name="invoices_column_total">Total</string>
+    <string name="invoices_column_balance">Balance</string>
+
+    <string name="invoice_detail_title">Sales Invoice</string>
+    <string name="invoice_detail_number_label">Invoice #</string>
+    <string name="invoice_detail_customer_label">Customer</string>
+    <string name="invoice_detail_date_label">Date</string>
+    <string name="invoice_line_column_number">#</string>
+    <string name="invoice_line_column_item">Item</string>
+    <string name="invoice_line_column_price">Price</string>
+    <string name="invoice_line_column_qty">Qty</string>
+    <string name="invoice_line_column_total">Total</string>
+    <string name="invoice_detail_total_usd">Invoice Total (USD)</string>
+    <string name="invoice_detail_conversion_rate">Conversion Rate</string>
+    <string name="invoice_detail_cash_usd">Cash USD</string>
+    <string name="invoice_detail_cash_syp">Cash SYP</string>
+    <string name="invoice_detail_balance_after">Balance After Invoice</string>
+
+    <string name="statement_column_number">#</string>
+    <string name="statement_column_doc_type">Type</string>
+    <string name="statement_column_doc_number">Document #</string>
+    <string name="statement_column_date">Date</string>
+    <string name="statement_column_amount">Amount</string>
+    <string name="statement_column_balance">Balance</string>
+    <string name="statement_doc_type_invoice">Invoice</string>
+    <string name="statement_doc_type_receipt">Receipt</string>
+
+    <string name="movement_column_number">#</string>
+    <string name="movement_column_doc_type">Type</string>
+    <string name="movement_column_doc_number">Document #</string>
+    <string name="movement_column_date">Date</string>
+    <string name="movement_column_qty">Qty</string>
+    <string name="movement_column_price">Price</string>
+    <string name="movement_doc_type_sale">Sales Invoice</string>
+    <string name="movement_doc_type_purchase">Purchase Invoice</string>
 </resources>

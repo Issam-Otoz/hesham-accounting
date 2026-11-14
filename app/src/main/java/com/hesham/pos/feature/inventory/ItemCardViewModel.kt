@@ -9,8 +9,10 @@ import com.hesham.pos.navigation.ItemCard
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
 data class ItemCardUiState(
@@ -26,20 +28,20 @@ class ItemCardViewModel @Inject constructor(
 
     private val itemId: Long = savedStateHandle.toRoute<ItemCard>().id
 
-    private val _uiState = MutableStateFlow(ItemCardUiState())
-    val uiState: StateFlow<ItemCardUiState> = _uiState.asStateFlow()
+    private val deleted = MutableStateFlow(false)
 
-    init {
-        viewModelScope.launch {
-            _uiState.value = ItemCardUiState(item = repository.getById(itemId))
-        }
-    }
+    /** Observes (not a one-shot fetch) so edits made elsewhere refresh this screen on return. */
+    val uiState: StateFlow<ItemCardUiState> = combine(
+        repository.observeById(itemId),
+        deleted,
+    ) { item, isDeleted -> ItemCardUiState(item, isDeleted) }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), ItemCardUiState())
 
     fun onDelete() {
-        val item = _uiState.value.item ?: return
+        val item = uiState.value.item ?: return
         viewModelScope.launch {
             repository.delete(item)
-            _uiState.value = _uiState.value.copy(deleted = true)
+            deleted.value = true
         }
     }
 }
