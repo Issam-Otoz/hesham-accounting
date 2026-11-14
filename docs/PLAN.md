@@ -1,0 +1,273 @@
+# Hesham — Sales / Inventory / Receipts app (Android tablet)
+
+Source of truth for design: Figma file `gTL00Ru3uqN6LSbt3CVEhs` ("Hesham", Page 1).
+Target device: **Samsung Galaxy Tab A11** (Android tablet, landscape-heavy), phones secondary.
+Language: **Arabic (default) + English**, switchable in Settings; layout direction follows the language (RTL for Arabic). Market: Syria — dual currency **USD / SYP** with a per-document conversion rate.
+Connectivity: **offline-first, fully local**. No server, no cloud. Backup / "sync" = export & import of the local data file.
+
+---
+
+## 1. What the app is (derived from the Figma + designer notes)
+
+A point-of-sale + light accounting app for a parts shop (auto filters etc.).
+
+| Module | Screens in Figma | Key rules from designer notes |
+|---|---|---|
+| **Home** `الشاشة الرئيسية` | 8 big buttons | Purchases, Inventory, Customers, Reports, Settings are **PIN-protected** (PIN set in Settings). Low-stock notification when an item drops below its `تعقب المخزون` threshold. |
+| **Customers** `العملاء` | list (table), customer card, new/edit, customer statement `حركة العميل` | Code auto-sequential `0C0001`. Search by name / code / address. 3 price levels per customer. Statement = invoices + receipts with running balance. |
+| **Inventory** `المخزون` | items table, item card, new/edit item, item movement `حركة القطعة`, categories, new category | Code auto `0W0001`. Item has part number, category, avg cost, **3 price levels**, qty, low-stock threshold, opening qty, image. Movement = sales + purchase lines for the item. |
+| **Sales invoices** `فواتير المبيعات` | new-invoice flow: pick customer → confirm card → items grid (by category, images) → cart → payment → success; invoices table; invoice detail | Number `INV{YY}-{MM}{NNNN}`. Price auto from customer level, editable by tap. Qty via +/− or tap-to-type. **Payment auto-fill rules**: USD cash / SYP cash / debt; SYP field locked until conversion rate entered; pressing a method fills the full amount into it; manual entry fills remainder into debt. Print as invoice *or* receipt format (per Settings); send always as invoice format via **WhatsApp**. |
+| **Receipts** `سندات القبض` | new receipt, receipts table, receipt detail | Number `RI{YY}-{MM}{NNNN}`. Amount in USD + conversion rate → SYP. Balance after receipt. Print / send / edit / delete. |
+| **Purchase invoices** `فواتير المشتريات` | table, new purchase | Number `B{YY}-{MM}{NNNN}`. Item code → name auto-filled from inventory (must exist). Search by invoice #, item name, item code. |
+| **Reports** `التقارير` | hub, overview (date range, default = all time), sales / profit / inventory / debt — each: table + new report (filters) + detail | Number `RE{YY}-{MM}{NNNN}`. Empty filter = "all" (`غير محدد`). Debt report = all debts as of now. |
+| **Settings** `الإعدادات` | single screen | Printer on/off, **wired or Bluetooth**, pick printer, print format invoice/receipt. Admin PIN (old/new). Export backup, import backup (this *is* the "sync"), clear all data (PIN), **language AR/EN**. |
+
+Cross-cutting: dual currency + conversion rate, running customer balances (debt), per-month sequential document numbers, printing, WhatsApp share, PIN gate, low-stock notifications, backup/restore.
+
+---
+
+## 2. Tech stack (decided)
+
+| Concern | Choice | Why |
+|---|---|---|
+| Language / UI | **Kotlin + Jetpack Compose (Material 3)** | Android-only forever; best tablet + RTL + hardware support. |
+| Architecture | **MVVM + unidirectional data flow** (ViewModel → `StateFlow<UiState>` → Composable; events up) | Google's recommended architecture; easy for AI to generate consistently. |
+| DI | **Hilt** | Most-documented Android DI. |
+| Local DB | **Room** (SQLite) | Offline-first, relational data, migrations, testable. |
+| Settings / secrets | **DataStore** (prefs) + **EncryptedSharedPreferences** for PIN hash | Simple, async, secure for the PIN. |
+| Localization | `strings.xml` (ar = default) + `values-en/`; in-app switch via `AppCompatDelegate.setApplicationLocales` (per-app language) | Default Arabic regardless of system language; user can switch to English in Settings. |
+| Navigation | **Navigation Compose, type-safe routes** (kotlinx.serialization) | Compile-time safe args. |
+| Adaptive layout | **Material 3 adaptive** (`WindowSizeClass`, list–detail) | Tablet landscape = table + detail pane; phone = stacked. |
+| Design tokens | Extracted from Figma: primary blue buttons (exact hex from the Figma SVGs), white surfaces, 20sp semibold labels; bundled Arabic font (Cairo, OFL) since the Figma's "Inter" has no Arabic glyphs | Pixel fidelity to the design. |
+| Money | **`BigDecimal`** in domain, stored as TEXT in Room | Exact; USD needs 3 decimals (design shows `0.000`), SYP is large integers. |
+| Dates | `java.time` (LocalDate / Instant), stored as epoch/ISO text | |
+| Printing | `ReceiptPrinter` interface → **ESC/POS** driver (Bluetooth + USB, via DantSu ESCPOS-ThermalPrinter) **and** Android **PrintManager** (system dialog, for regular printers) | Design says wired or Bluetooth printer; covers thermal receipt printers and office printers. |
+| PDF + share | Android `PdfDocument` → `Intent.ACTION_SEND` to WhatsApp | No API needed. |
+| Backup | Export all tables → JSON inside a `.zip`, via Storage Access Framework; import = validate + replace in one transaction | Portable, inspectable. |
+| Notifications | Local notification after each sales commit (`NotificationManager`); no background job needed | |
+| Images | Coil | Item photos. |
+| Build | Gradle Kotlin DSL, version catalog (`libs.versions.toml`), AGP 9.x (built-in Kotlin support), **JDK 17**, minSdk 26, targetSdk 37 | |
+| Tests | JUnit + Turbine (domain/ViewModel), Room in-memory tests, Compose UI tests for the sales flow | |
+
+Not using: multi-module Gradle (overkill for a solo dev — feature *packages* instead, can split later), any backend, Flutter/RN.
+
+---
+
+## 3. Project structure
+
+Single Gradle module `:app`, organized **by feature**, with shared `core` packages.
+
+```
+app/src/main/java/com/hesham/pos/
+├── HeshamApp.kt                      @HiltAndroidApp
+├── MainActivity.kt                   AppCompatActivity (per-app locale), hosts AppNavHost
+│
+├── core/
+│   ├── designsystem/
+│   │   ├── theme/        Color.kt, Type.kt (Arabic font), Shape.kt, Theme.kt   ← extracted from Figma
+│   │   └── components/   AppButton, AppTextField, SearchField, DataTable, Pager("1 - 100"),
+│   │                     DatePickerField, CurrencyField, PinDialog, ConfirmDialog, EmptyState, ...
+│   ├── ui/               WindowSizeClass helpers, UiState/UiEvent patterns, formatters (money, dates)
+│   ├── database/         AppDatabase, entities/, dao/, converters/, migrations/
+│   ├── domain/           Money, DocumentNumbering, PaymentSplitter (auto-fill rules), BalanceCalculator
+│   ├── printing/         ReceiptPrinter (interface), EscPosPrinter, SystemPrinter, templates/
+│   ├── sharing/          PdfRenderer, WhatsAppShare
+│   ├── security/         PinManager (hash + verify), PinGate composable
+│   ├── backup/           BackupExporter, BackupImporter, BackupSchema (versioned)  ← this is the "sync"
+│   ├── locale/           AppLocale (ar default / en), LocaleManager
+│   └── notifications/    LowStockNotifier
+│
+├── feature/
+│   ├── home/             HomeScreen, HomeViewModel
+│   ├── customers/        CustomersRepository, CustomerListScreen, CustomerCardScreen,
+│   │                     CustomerEditScreen, CustomerStatementScreen (+ ViewModels, UiStates)
+│   ├── inventory/        InventoryRepository, ItemListScreen, ItemCardScreen, ItemEditScreen,
+│   │                     ItemMovementScreen, CategoriesScreen, CategoryEditScreen
+│   ├── sales/            SalesRepository, NewInvoice/ (PickCustomer, PickItems, Cart, Payment, Success),
+│   │                     InvoiceListScreen, InvoiceDetailScreen
+│   ├── receipts/         ReceiptsRepository, NewReceiptScreen, ReceiptListScreen, ReceiptDetailScreen
+│   ├── purchases/        PurchasesRepository, PurchaseListScreen, NewPurchaseScreen
+│   ├── reports/          ReportsRepository, ReportsHubScreen, OverviewScreen,
+│   │                     {Sales,Profit,Inventory,Debt}Report{List,New,Detail}Screen
+│   └── settings/         SettingsRepository, SettingsScreen (printer, PIN, backup, sync, wipe)
+│
+└── navigation/           AppNavHost.kt, Routes.kt (sealed/serializable), PinProtected routes
+```
+
+Convention per screen: `XxxScreen.kt` (stateless composable + a `XxxRoute` that wires the ViewModel), `XxxViewModel.kt`, `XxxUiState.kt`. Repositories expose `Flow`s; ViewModels map to `UiState`.
+
+### Data model (Room)
+
+```
+Customer        id, code "0C0001", name, phone, address, priceLevel(1|2|3), balance(cached), lastVisit, createdAt
+Category        id, name
+Item            id, code "0W0001", partNumber, name, categoryId, avgCost, price1, price2, price3,
+                qtyOnHand, lowStockThreshold, openingQty, imagePath, lastMovementAt
+SalesInvoice    id, number "INV26-110001", customerId, date, conversionRate, totalUsd,
+                paidUsdCash, paidSypCash, debtUsd, balanceAfter
+SalesInvoiceLine invoiceId, itemId, qty, unitPriceUsd, lineTotalUsd
+Receipt         id, number "RI26-110001", customerId, date, amountUsd, conversionRate, amountSyp, balanceAfter
+PurchaseInvoice id, number "B26-110001", date, totalCost
+PurchaseLine    purchaseId, itemId, qty, unitCost
+Report          id, number "RE26-110001", type(SALES|PROFIT|INVENTORY|DEBT), filtersJson, createdAt
+DocumentSequence docType, yearMonth, lastSeq         ← drives "{PREFIX}{YY}-{MM}{NNNN}"
+```
+
+Rules enforced in one Room transaction per document: assign number → write doc + lines → update item qty / avg cost → update customer balance → emit low-stock events. Balance is derived from documents (source of truth) and cached on `Customer` for fast lists.
+
+---
+
+## 4. Delivery plan (phases)
+
+Each phase ends in a **buildable, runnable app** on the emulator/Tab A11 and a commit.
+
+| # | Phase | Deliverables | Depends on |
+|---|---|---|---|
+| **0** | **Toolchain + scaffold** — *scaffolded on disk, NOT yet compiled (see §7)* | JDK 17, Gradle wrapper, project with Hilt/Nav/DataStore wired, theme + Cairo font + assets from Figma, AR default + EN, tablet AVD, **Home screen** (8 buttons) + placeholder destinations + language switch. Builds & runs on the tablet emulator. | — |
+| **1** | **Core domain + DB** | All Room entities/DAOs/migrations, `DocumentNumbering`, `Money`, `PaymentSplitter`, `PinManager`, Settings DataStore. Unit tests for numbering + payment rules + balance. | 0 |
+| **2** | **Customers + Inventory** | Customers: table (tablet) / list (phone), search, card, new/edit, delete. Inventory: categories CRUD, items table, card, new/edit (with image), delete. Shared `DataTable` + `SearchField` + pager components. | 1 |
+| **3** | **Sales flow** (the core) | New invoice: pick customer → card confirm → items by category with +/− → cart → payment screen with auto-fill rules → success. Invoices table + detail (edit/delete). Customer statement + item movement screens. Low-stock notification. | 2 |
+| **4** | **Receipts + Purchases** | New receipt (USD + rate → SYP), table, detail. New purchase (code → item autofill, qty, cost → updates stock + avg cost), table. | 2 |
+| **5** | **Reports** | Hub, overview (date range), sales / profit / inventory / debt: new (filters), saved list, detail. | 3, 4 |
+| **6** | **Printing + sharing** | Invoice & receipt print templates, ESC/POS (Bluetooth + USB) + system print, PDF render, WhatsApp share. Print/send buttons live on all detail + success screens. | 3, 4 |
+| **7** | **Settings + release** | Printer config UI, PIN change, language switch, backup export/import, clear-all (PIN), app icon, signing config, tablet QA pass on Tab A11, release APK. | 6 |
+
+Suggested order: 0 → 1 → 2 → 3 → 4 → 5 → 6 → 7. Phases 4 and 5 can run while 3 is being polished.
+
+---
+
+## 5. Decisions still needed (don't block Phase 0)
+
+1. **App id / package**: proposal `com.hesham.pos`, app name "Hesham" — confirm or give the real brand.
+2. **Printer hardware**: thermal receipt printer (58/80 mm, ESC/POS over Bluetooth/USB) vs. regular office printer — plan supports both; tell me which one you actually own so Phase 6 is tested against it.
+3. ~~Sync~~ — decided: "sync" = export/import of the local data file. No external program.
+4. ~~Arabic only~~ — decided: Arabic + English, default Arabic, switchable in Settings.
+5. **Single user** (one device, one PIN) — assumed yes.
+
+---
+
+## 6. Environment notes
+
+- Homebrew present. The `temurin@17` cask needs `sudo` (fails non-interactively) → install JDK with the **`openjdk@17` formula** instead (no sudo) and point `JAVA_HOME` / Gradle `org.gradle.java.home` at `/opt/homebrew/opt/openjdk@17`.
+- **Full Android SDK lives at `~/.local/android-sdk`** (platforms 31/34/36, build-tools 35/36, emulator 37.x, system images android-36 arm64, cmdline-tools). `~/Library/Android/sdk` only has platform-tools — ignore it. Set `ANDROID_HOME=~/.local/android-sdk` (and `local.properties` → `sdk.dir`).
+- No Android Studio installed (optional — Gradle CLI + emulator via adb is enough).
+- Existing AVDs are phones (`Pixel_8_*`); Phase 0 adds a tablet AVD (`Tab_A11_API_36`, Pixel Tablet profile, android-36 google_apis arm64) for testing.
+
+
+---
+
+## 7. HANDOFF — current state (as of 2026-11-14)
+
+**Phase 0 builds, installs, and has been visually verified on both a phone AVD and the tablet AVD** (Arabic RTL on first launch, language switch to English/LTR, Home screen matches Figma node `1:370` modulo the known tablet-width gap below). Not yet committed — on branch `issamotoz-viwell/general-chat`.
+
+**Toolchain had drifted since this plan was first written** — by the time of the first real build, the AndroidX/Compose ecosystem required AGP 9.1+/compileSdk 37, which cascaded into several version bumps (see "Pinned versions" below). None of this changes Phase 1+ architecture decisions in §2–§3.
+
+- Full Phase 0 scaffold under `app/` + Gradle files (see tree below), now compiling and running cleanly.
+- Assets already pulled from Figma: `app/src/main/res/drawable-nodpi/logo.png` (home logo), `drawable/ic_bell_ringing.xml` (bell, converted from the Figma SVG paths), `font/cairo.ttf` (Cairo variable font, OFL — licence in `docs/CAIRO_FONT_LICENSE.txt`). Raw downloads also in `.context/figma-assets/` (gitignored).
+- `local.properties` → `sdk.dir=/Users/issamotoz/.local/android-sdk` (gitignored, machine-local).
+- `~/.gradle/gradle.properties` has `org.gradle.java.home=/opt/homebrew/opt/openjdk@17/libexec/openjdk.jdk/Contents/Home` (user-level, not in repo).
+- Tablet AVD **`Tab_A11_API_36`** created (Pixel Tablet profile patched to 1920×1200 @ 240dpi = 1280×800dp, landscape, API 36 google_apis arm64) and confirmed working; SDK platform 37.2 + build-tools 37.0.0 installed alongside the existing 31/34/36.
+
+**Bugs found and fixed while bringing Phase 0 up:**
+
+- **AppCompatDelegate per-app locale is a no-op from `Application.onCreate()`.** On API 33+, `AppCompatDelegate.setApplicationLocales()`/`getApplicationLocales()` silently do nothing without an attached Activity (confirmed empirically: identical call succeeds immediately when made from `MainActivity.onCreate()`, after `super.onCreate()`, but leaves the platform-level per-app locale unset when made from `HeshamApp.onCreate()`). Fixed by moving the "Arabic by default" call (`LocaleManager.ensureDefault()`) into `MainActivity.onCreate()`, after `super.onCreate()`; `HeshamApp` no longer does anything locale-related. This causes one Activity recreation on first launch only (acceptable — it only fires once, since afterwards the per-app locale is no longer empty).
+- **Missing `material-icons-core` dependency** — `androidx.compose.material3` does not transitively pull in `androidx.compose.material:material-icons-core`, so any screen using `Icons.AutoMirrored.Filled.ArrowBack` (or any other icon) failed to compile. Added explicitly in `gradle/libs.versions.toml` + `app/build.gradle.kts`.
+- **`PrimaryButton` clipped Arabic text** — fixed `56.dp` height + `maxLines = 1` silently truncated two-word Arabic labels (e.g. "فواتير المبيعات" rendered as just "فواتير") because Arabic/Cairo renders wider than the English labels the Figma widths were sized for. Changed to `heightIn(min = 56.dp)` + `maxLines = 2`, matching how `PrimaryTile` already handles wrapping. Verified this isn't needed on the tablet (wide enough for one line) but matters on phone widths.
+
+```
+settings.gradle.kts · build.gradle.kts · gradle.properties · gradle/libs.versions.toml · gradlew + gradle/wrapper/
+app/build.gradle.kts · app/proguard-rules.pro
+app/src/main/AndroidManifest.xml            (AppCompat locale service, localeConfig, supportsRtl, POST_NOTIFICATIONS)
+app/src/main/java/com/hesham/pos/
+  HeshamApp.kt                              @HiltAndroidApp; LocaleManager.ensureDefault() -> Arabic on first run
+  MainActivity.kt                           AppCompatActivity + enableEdgeToEdge + HeshamTheme { AppNavHost() }
+  core/locale/LocaleManager.kt              AppLanguage(ar|en), current()/set()/ensureDefault() via AppCompatDelegate
+  core/designsystem/theme/{Color,Type,Shape,Theme}.kt   BrandBlue #243FA2, Cairo typography, r=10/15 shapes, light-only
+  core/designsystem/components/Buttons.kt   PrimaryButton (338x56 r10), PrimaryTile (159x111 r15)
+  feature/home/HomeScreen.kt                Figma 1:370 — logo, bell, 2 tiles + 6 wide buttons, max width 440dp centered
+  feature/placeholder/PlaceholderScreen.kt  "Coming soon" with back arrow
+  feature/settings/SettingsScreen.kt        language chips only (Phase 7 adds the rest)
+  navigation/{Routes,AppNavHost}.kt         type-safe routes (kotlinx.serialization), Home -> 8 destinations
+app/src/main/res/
+  values/strings.xml (ARABIC = default) · values-en/strings.xml · values/{colors,themes}.xml
+  xml/locales_config.xml · drawable/ic_bell_ringing.xml · drawable/ic_launcher_foreground.xml
+  drawable-nodpi/logo.png · font/cairo.ttf · mipmap-anydpi-v26/ic_launcher{,_round}.xml
+```
+
+**Pinned versions** (`gradle/libs.versions.toml`), **updated 2026-11-14** off AGP 9/Gradle 9: AGP **9.5.1** · Gradle **9.9.1** · Kotlin 2.3.21 (built-in AGP Kotlin support — no more `kotlin-android` plugin, see note below) · KSP 2.3.14 · Compose BOM 2026.09.00 · Hilt **2.60.1** (needs AGP 9+) · Navigation 2.10.2 · Room 2.8.5 (declared, not yet applied) · DataStore 1.3.0 · AppCompat 1.8.0 · compileSdk/targetSdk **37** · minSdk 26 · JDK 17.
+
+**AGP 9 built-in Kotlin**: the separate `org.jetbrains.kotlin.android` plugin is gone from both `build.gradle.kts` files and from `gradle/libs.versions.toml` — AGP now compiles Kotlin itself. The `kotlin.compose` and `kotlin.serialization` plugins are still required and unchanged. If you ever need to re-pin to an older AGP 8.x (not recommended — current AndroidX/Compose releases require AGP 9.1+/SDK 37 as of this date), you'd need to reverse this and go back to Hilt ≤2.57.2.
+
+**Known gaps in the scaffold** (deliberate, Phase 0 scope): no PIN gate yet; `HomeScreen` is phone-proportioned and centered on tablets (consider a 2-column grid for the 6 wide buttons on `Expanded` width — decide with the owner after seeing it on the AVD; on the actual Tab A11 width the current centered column already looks acceptable, so this is a polish item, not a blocker); bell button does nothing; Room/Coil/security-crypto are in the catalog but not yet added to `app/build.gradle.kts`.
+
+## 8. How to build & run
+
+```bash
+export JAVA_HOME=/opt/homebrew/opt/openjdk@17/libexec/openjdk.jdk/Contents/Home
+export ANDROID_HOME=$HOME/.local/android-sdk
+export PATH="$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$PATH"
+
+cd /Users/issamotoz/conductor/workspaces/hesham/thimphu
+./gradlew :app:assembleDebug            # first run downloads Gradle 8.14.7 + deps (several minutes)
+
+emulator -avd Tab_A11_API_36 -no-snapshot-load &     # tablet; or use the running Pixel_8_Play_API_36 (phone)
+adb wait-for-device
+./gradlew :app:installDebug
+adb shell am start -n com.hesham.pos/.MainActivity
+adb exec-out screencap -p > .context/home-tablet.png  # compare with the Figma screenshot of node 1:370
+```
+
+Unit tests: `./gradlew :app:testDebugUnitTest`. No `sudo` is needed for anything above. Android Studio is not installed and not required.
+
+## 9. Figma map (file key `gTL00Ru3uqN6LSbt3CVEhs`, page `0:1`)
+
+Pull any screen with the Figma MCP (`get_design_context` — load the `figma-design-to-code` skill first; `get_screenshot` for a visual target; `get_metadata` for the layer tree). Frames are phone-width (402) for forms and wider (534–1069) for tablet tables.
+
+| Node | Screen | Module |
+|---|---|---|
+| `1:370` | الشاشة الرئيسية — Home | home ✅ implemented |
+| `1:11` | سند قبض جديد — New receipt (customer search → card → USD, rate, SYP → تم) | receipts |
+| `10:452` | Receipt success (print / save / send) | receipts |
+| `1:588` | سندات القبض — Receipts table | receipts |
+| `1:636` | سند قبض — Receipt detail | receipts |
+| `1:57` | فاتورة جديدة — New invoice: pick customer | sales |
+| `10:346` | الأصناف — category picker | sales |
+| `1:106` | Items grid with qty +/− and total | sales |
+| `1:247` | My Cart | sales |
+| `3:64` | الدفع — payment methods (USD cash / SYP cash / debt, rate) | sales |
+| `1:372` | تم الدفع بنجاح — invoice success (print / send) | sales |
+| `1:429` | فواتير المبيعات — Sales invoices table | sales |
+| `1:477` | فاتورة مبيعات — Invoice detail (print/send/edit/delete) | sales |
+| `8:3` | Invoice print layout (receipt width) | printing |
+| `1:665` | فواتير المشتريات — Purchases table | purchases |
+| `1:731` | فاتورة مشتريات جديدة — New purchase | purchases |
+| `1:754` | العملاء — Customers table | customers |
+| `1:808` | بطاقة عميل — Customer card | customers |
+| `1:836`, `11:783` | عميل جديد — New/edit customer | customers |
+| `1:536` | حركة العميل — Customer statement | customers |
+| `1:858` | المخزون — Items table | inventory |
+| `1:930` | بطاقة قطعة — Item card | inventory |
+| `1:1015`, `33:1390` | قطعة جديدة — New/edit item | inventory |
+| `33:1484` | صنف جديد — New category | inventory |
+| `1:959` | حركة القطعة — Item movement | inventory |
+| `1:1122` | التقارير — Reports hub | reports |
+| `1:1549` | نظرة عامة — Overview (date range) | reports |
+| `1:1071` / `1:1052` / `1:1134` | Sales reports: table / new / detail | reports |
+| `1:1213` / `1:1194` / `1:1264` | Profit reports: table / new / detail | reports |
+| `1:1324` / `1:1375` / `1:1401` | Inventory reports: table / new / detail | reports |
+| `1:1462` / `1:1501` | Debt reports: table / detail | reports |
+| `1:1561`, `11:826`, `11:949`, `11:1230` | الإعدادات — Settings (printer, PIN, backup, wipe; variants) | settings |
+| `1:534`, `3:156` | lucide/chevron-left (back icon) | designsystem |
+| `1:176`, `1:180`–`1:196` | List / Plus / Minus icons | designsystem |
+
+Designer notes (requirements) live as long text layers inside `11:1230` and `33:1484` — re-read them before implementing sales payment, numbering, reports or settings.
+
+## 10. Conventions for whoever writes the code
+
+- One screen = `XxxScreen.kt` (stateless, takes `UiState` + callbacks) + `XxxViewModel.kt` (`@HiltViewModel`, exposes `StateFlow<XxxUiState>`) + `XxxUiState.kt`. Wire with `hiltViewModel()` in the nav graph.
+- Repositories return `Flow`s; all DB writes for a document happen in **one** `@Transaction` DAO method.
+- Money = `BigDecimal` (`core/domain/Money.kt`), stored as TEXT; never `Double`.
+- Strings: every user-visible string in `values/strings.xml` (Arabic) **and** `values-en/strings.xml`. Never hardcode.
+- Layout: no absolute positioning from the Figma export — translate to Column/Row/Lazy* with the design's paddings; use `WindowSizeClass` — `Expanded` = table layouts (the wide Figma frames), otherwise the phone frames.
+- Reuse `core/designsystem` components; add new shared ones there (DataTable, SearchField, Pager, CurrencyField, DatePickerField, PinDialog) rather than per-feature copies.
+- Commit at the end of each phase with a message `Phase N: <summary>`.

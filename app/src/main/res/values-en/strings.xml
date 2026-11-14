@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Hesham</string>
+
+    <string name="home_new_invoice">New Invoice</string>
+    <string name="home_new_receipt">New Receipt</string>
+    <string name="home_sales_invoices">Sales Invoices</string>
+    <string name="home_purchase_invoices">Purchase Invoices</string>
+    <string name="home_inventory">Inventory</string>
+    <string name="home_customers">Customers</string>
+    <string name="home_reports">Reports</string>
+    <string name="home_settings">Settings</string>
+
+    <string name="cd_notifications">Notifications</string>
+    <string name="cd_back">Back</string>
+    <string name="coming_soon">Coming soon</string>
+
+    <string name="settings_language">Language</string>
+    <string name="lang_arabic">العربية</string>
+    <string name="lang_english">English</string>
+</resources>

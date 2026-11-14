@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Default resources are Arabic (the app's default language). English lives in values-en. -->
+<resources>
+    <string name="app_name">هشام</string>
+
+    <string name="home_new_invoice">فاتورة جديدة</string>
+    <string name="home_new_receipt">سند قبض جديد</string>
+    <string name="home_sales_invoices">فواتير المبيعات</string>
+    <string name="home_purchase_invoices">فواتير المشتريات</string>
+    <string name="home_inventory">المخزون</string>
+    <string name="home_customers">العملاء</string>
+    <string name="home_reports">التقارير</string>
+    <string name="home_settings">الإعدادات</string>
+
+    <string name="cd_notifications">الإشعارات</string>
+    <string name="cd_back">رجوع</string>
+    <string name="coming_soon">قريباً</string>
+
+    <string name="settings_language">اللغة</string>
+    <string name="lang_arabic">العربية</string>
+    <string name="lang_english">English</string>
+</resources>
