@@ -123,8 +123,8 @@ Each phase ends in a **buildable, runnable app** on the emulator/Tab A11 and a c
 
 | # | Phase | Deliverables | Depends on |
 |---|---|---|---|
-| **0** | **Toolchain + scaffold** — *scaffolded on disk, NOT yet compiled (see §7)* | JDK 17, Gradle wrapper, project with Hilt/Nav/DataStore wired, theme + Cairo font + assets from Figma, AR default + EN, tablet AVD, **Home screen** (8 buttons) + placeholder destinations + language switch. Builds & runs on the tablet emulator. | — |
-| **1** | **Core domain + DB** | All Room entities/DAOs/migrations, `DocumentNumbering`, `Money`, `PaymentSplitter`, `PinManager`, Settings DataStore. Unit tests for numbering + payment rules + balance. | 0 |
+| **0** | **Toolchain + scaffold** — ✅ *done, see §7* | JDK 17, Gradle wrapper, project with Hilt/Nav/DataStore wired, theme + Cairo font + assets from Figma, AR default + EN, tablet AVD, **Home screen** (8 buttons) + placeholder destinations + language switch. Builds & runs on the tablet emulator. | — |
+| **1** | **Core domain + DB** — ✅ *done, see §7* | All Room entities/DAOs, `DocumentNumbering`, `Money`, `PaymentSplitter`, `BalanceCalculator`, `PinManager`. Unit tests for numbering + payment rules + balance; instrumented Room/PinManager tests run on the emulator. No migrations yet (nothing to migrate from at schema v1). Settings DataStore deliberately deferred — see §7. | 0 |
 | **2** | **Customers + Inventory** | Customers: table (tablet) / list (phone), search, card, new/edit, delete. Inventory: categories CRUD, items table, card, new/edit (with image), delete. Shared `DataTable` + `SearchField` + pager components. | 1 |
 | **3** | **Sales flow** (the core) | New invoice: pick customer → card confirm → items by category with +/− → cart → payment screen with auto-fill rules → success. Invoices table + detail (edit/delete). Customer statement + item movement screens. Low-stock notification. | 2 |
 | **4** | **Receipts + Purchases** | New receipt (USD + rate → SYP), table, detail. New purchase (code → item autofill, qty, cost → updates stock + avg cost), table. | 2 |
@@ -198,7 +198,23 @@ app/src/main/res/
 
 **AGP 9 built-in Kotlin**: the separate `org.jetbrains.kotlin.android` plugin is gone from both `build.gradle.kts` files and from `gradle/libs.versions.toml` — AGP now compiles Kotlin itself. The `kotlin.compose` and `kotlin.serialization` plugins are still required and unchanged. If you ever need to re-pin to an older AGP 8.x (not recommended — current AndroidX/Compose releases require AGP 9.1+/SDK 37 as of this date), you'd need to reverse this and go back to Hilt ≤2.57.2.
 
-**Known gaps in the scaffold** (deliberate, Phase 0 scope): no PIN gate yet; `HomeScreen` is phone-proportioned and centered on tablets (consider a 2-column grid for the 6 wide buttons on `Expanded` width — decide with the owner after seeing it on the AVD; on the actual Tab A11 width the current centered column already looks acceptable, so this is a polish item, not a blocker); bell button does nothing; Room/Coil/security-crypto are in the catalog but not yet added to `app/build.gradle.kts`.
+**Known gaps in the scaffold** (deliberate, Phase 0 scope): no PIN gate wired into navigation yet (the `PinManager` class itself exists as of Phase 1); `HomeScreen` is phone-proportioned and centered on tablets (consider a 2-column grid for the 6 wide buttons on `Expanded` width — decide with the owner after seeing it on the AVD; on the actual Tab A11 width the current centered column already looks acceptable, so this is a polish item, not a blocker); bell button does nothing; Coil is in the catalog but not yet added to `app/build.gradle.kts` (needed once Inventory item images land in Phase 2).
+
+## 7a. HANDOFF — Phase 1 (core domain + DB), as of 2026-11-14
+
+Delivered: all Room entities/DAOs for the §3 data model (`core/database/entities`, `core/database/dao`), `AppDatabase` + Hilt `DatabaseModule`, `Money` (`core/domain/Money.kt`), `DocumentType`/`DocumentNumberFormatter` (`core/domain/DocumentNumbering.kt`), `PaymentSplitter`, `BalanceCalculator`, `PinManager` (`core/security/PinManager.kt`).
+
+**Payment auto-fill rules were pulled from the actual Figma designer notes**, not re-derived from the §1 summary — read via Figma MCP `get_metadata`/`get_design_context` on nodes `33:1532` (payment), `33:1534`/`33:1355`/`33:1538`/`33:1546` (numbering per doc type), `33:1359` (sales item grid), `33:1544`/`33:1548` (reports), `33:1566`/`11:1230` (settings), `33:1351` (home/PIN), `36:28` (low-stock notification). All of these matched the plan's existing §1/§3/§4 decisions — no re-litigation needed — except `PaymentSplitter`, which the notes pin down exactly: pressing "cash USD" or "debt" fills that field with the full total and zeroes the other two; cash SYP stays locked until a conversion rate is entered; manual entry into cash USD and/or cash SYP always leaves the *remainder* of the total in debt (never negative). See `PaymentSplitter.kt` kdoc and `PaymentSplitterTest.kt`.
+
+**PinManager uses plain `SharedPreferences`, not `EncryptedSharedPreferences`.** `androidx.security.crypto`'s `EncryptedSharedPreferences`/`MasterKey` were deprecated in security-crypto 1.1.0 with no direct replacement (official Android docs literally say "use `SharedPreferences` instead"). Since only a salted SHA-256 hash of the PIN is ever stored — never the PIN itself — plain `SharedPreferences` gives the same real-world protection without pulling in a deprecated API. The `securityCrypto` version/dependency was removed from the catalog entirely.
+
+**No migrations yet** — schema v1, `exportSchema = true`, schema JSON checked in at `app/schemas/`. Don't add a `Migration` until there's an actual v1→v2 to migrate.
+
+**Settings DataStore was explicitly skipped**, despite being named in the original Phase 1 row. Nothing concrete consumes it yet: language is handled by `LocaleManager`/`AppCompatDelegate` (not DataStore), PIN hash by `PinManager`, and printer/export-import settings aren't needed until Phase 6/7. Stand it up then, with real fields, not as an empty shell now.
+
+**Repository-level transaction orchestration is intentionally NOT in Phase 1.** The DAOs expose atomic primitives (`DocumentSequenceDao.nextNumber`, `SalesInvoiceDao.insertWithLines`, `ItemDao.adjustQty`, `CustomerDao.updateBalance`, etc.) but the full "assign number → write doc + lines → update item qty/avg cost → update customer balance → emit low-stock events" composition from §3 belongs to the Phase 3 Sales flow repository, which will wrap multiple DAO calls in one transaction (e.g. `AppDatabase.withTransaction { ... }`).
+
+Tests: 27 JVM unit tests (`Money`, `DocumentNumberFormatter`, `PaymentSplitter`, `BalanceCalculator` — `./gradlew :app:testDebugUnitTest`) + 12 instrumented tests (`DocumentSequenceDao`, `CustomerDao`, `PinManager` — `./gradlew :app:connectedDebugAndroidTest`, needs a running emulator/device). All pass, verified on both `Pixel_8_Play_API_36` and `Tab_A11_API_36`.
 
 ## 8. How to build & run
 
@@ -208,7 +224,7 @@ export ANDROID_HOME=$HOME/.local/android-sdk
 export PATH="$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$PATH"
 
 cd /Users/issamotoz/conductor/workspaces/hesham/thimphu
-./gradlew :app:assembleDebug            # first run downloads Gradle 8.14.7 + deps (several minutes)
+./gradlew :app:assembleDebug             # first run downloads Gradle 9.9.1 + deps (several minutes)
 
 emulator -avd Tab_A11_API_36 -no-snapshot-load &     # tablet; or use the running Pixel_8_Play_API_36 (phone)
 adb wait-for-device
@@ -217,7 +233,7 @@ adb shell am start -n com.hesham.pos/.MainActivity
 adb exec-out screencap -p > .context/home-tablet.png  # compare with the Figma screenshot of node 1:370
 ```
 
-Unit tests: `./gradlew :app:testDebugUnitTest`. No `sudo` is needed for anything above. Android Studio is not installed and not required.
+Unit tests: `./gradlew :app:testDebugUnitTest`. Instrumented/Room tests (need a running emulator or device): `./gradlew :app:connectedDebugAndroidTest`. No `sudo` is needed for anything above. Android Studio is not installed and not required.
 
 ## 9. Figma map (file key `gTL00Ru3uqN6LSbt3CVEhs`, page `0:1`)
 
