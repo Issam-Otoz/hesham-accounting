@@ -41,4 +41,7 @@ object DatabaseModule {
 
     @Provides
     fun provideDocumentSequenceDao(database: AppDatabase) = database.documentSequenceDao()
+
+    @Provides
+    fun provideEntityCodeSequenceDao(database: AppDatabase) = database.entityCodeSequenceDao()
 }

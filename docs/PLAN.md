@@ -125,7 +125,7 @@ Each phase ends in a **buildable, runnable app** on the emulator/Tab A11 and a c
 |---|---|---|---|
 | **0** | **Toolchain + scaffold** — ✅ *done, see §7* | JDK 17, Gradle wrapper, project with Hilt/Nav/DataStore wired, theme + Cairo font + assets from Figma, AR default + EN, tablet AVD, **Home screen** (8 buttons) + placeholder destinations + language switch. Builds & runs on the tablet emulator. | — |
 | **1** | **Core domain + DB** — ✅ *done, see §7* | All Room entities/DAOs, `DocumentNumbering`, `Money`, `PaymentSplitter`, `BalanceCalculator`, `PinManager`. Unit tests for numbering + payment rules + balance; instrumented Room/PinManager tests run on the emulator. No migrations yet (nothing to migrate from at schema v1). Settings DataStore deliberately deferred — see §7. | 0 |
-| **2** | **Customers + Inventory** | Customers: table (tablet) / list (phone), search, card, new/edit, delete. Inventory: categories CRUD, items table, card, new/edit (with image), delete. Shared `DataTable` + `SearchField` + pager components. | 1 |
+| **2** | **Customers + Inventory** — ✅ *done, see §7b* | Customers: table (tablet) / list (phone), search, card, new/edit, delete. Inventory: items table, card, new/edit (with image), delete; category create (inline, from the item form's "+"). Shared `DataTable` + `SearchField` + `Pager` + `LabeledField`/`AppTextField`/`ImagePicker` components. | 1 |
 | **3** | **Sales flow** (the core) | New invoice: pick customer → card confirm → items by category with +/− → cart → payment screen with auto-fill rules → success. Invoices table + detail (edit/delete). Customer statement + item movement screens. Low-stock notification. | 2 |
 | **4** | **Receipts + Purchases** | New receipt (USD + rate → SYP), table, detail. New purchase (code → item autofill, qty, cost → updates stock + avg cost), table. | 2 |
 | **5** | **Reports** | Hub, overview (date range), sales / profit / inventory / debt: new (filters), saved list, detail. | 3, 4 |
@@ -216,6 +216,24 @@ Delivered: all Room entities/DAOs for the §3 data model (`core/database/entitie
 
 Tests: 27 JVM unit tests (`Money`, `DocumentNumberFormatter`, `PaymentSplitter`, `BalanceCalculator` — `./gradlew :app:testDebugUnitTest`) + 12 instrumented tests (`DocumentSequenceDao`, `CustomerDao`, `PinManager` — `./gradlew :app:connectedDebugAndroidTest`, needs a running emulator/device). All pass, verified on both `Pixel_8_Play_API_36` and `Tab_A11_API_36`.
 
+## 7b. HANDOFF — Phase 2 (Customers + Inventory), as of 2026-11-14
+
+Delivered: `feature/customers` (`CustomersRepository`, `CustomerListViewModel`/`Screen`, `CustomerCardViewModel`/`Screen`, `CustomerEditViewModel`/`Screen`) and `feature/inventory` (`ItemsRepository`, `CategoriesRepository`, `ItemListViewModel`/`Screen`, `ItemCardViewModel`/`Screen`, `ItemEditViewModel`/`Screen`, `CategoryEditViewModel`/`Screen`). New shared `core/designsystem/components`: `DataTable`/`TableColumn`, `SearchField`, `Pager`, `LabeledField`/`LabelPill`/`AppTextField`/`ReadOnlyValuePill`, `ConfirmDialog`, `ImagePicker`. New `core/ui`: `formatUsd()`/`formatDate()`, `rememberIsExpandedWidth()` (wraps `calculateWindowSizeClass`). Wired into `AppNavHost`/`Routes` with `CustomerCard(id)`, `CustomerEdit(id?)`, `ItemCard(id)`, `ItemEdit(id?)`, `CategoryEdit`.
+
+**Brand color bug found and fixed**: Phase 0 picked `#243FA2` for `BrandBlue`, extracted from the Home screen's baked button graphics. Every other screen fetched this phase (Settings, Customers ×3, Items ×3, Category) consistently uses `#3867ae` instead — so that one-off Home asset was the outlier, not the rest of the file. `BrandBlue` is now `#3867ae`; see `core/designsystem/theme/Color.kt` for the other named colors pulled from these screens (`Danger`, `SaveNavy`, `FieldBorder`, `LabelPillBackground`, `BalanceDebt`/`BalanceCredit`).
+
+**Figma → RTL layout mapping, derived and verified empirically**: within a horizontal `Row`, declaring children in *descending raw-x order* (the rightmost element in Figma's unmirrored canvas declared first) reproduces the correct final RTL layout, because Compose auto-mirrors `Row` placement under `LayoutDirection.Rtl` — first-declared child lands at "start," which is the right edge in RTL. Verified against the already-shipped Home screen (New Invoice/New Receipt tile order) before relying on it for every new/edit form's label-pill/input-box pairing (label at lower x, input at higher x in Figma → input declared first in code). Confirmed correct again visually on-device for all Phase 2 screens.
+
+**Scrollability bug found and fixed, same class as the Phase 0 Home screen bug**: `ItemEditScreen`'s `Column` (12 fields + image picker + save button) had no `verticalScroll`, so the Save button and image picker were unreachable below the fold — only surfaced by actually testing the full create flow on-device, not by reading the code. Added `.verticalScroll(rememberScrollState())` to all five form/detail screens (`CustomerEditScreen`, `CustomerCardScreen`, `ItemEditScreen`, `ItemCardScreen`, `CategoryEditScreen`) defensively, even where current content happens to fit.
+
+**Entity-code generation reuses the Phase 1 sequence pattern but isn't the same table**: customer codes ("0C0001") and item codes ("0W0001") are flat, never-reset counters — unlike `DocumentSequenceDao`, which resets per month. New `EntityCodeSequenceDao`/`EntityCodeSequenceEntity` (schema still v1, no migration needed) handles this; `CustomersRepository.previewNextCode()`/`ItemsRepository.previewNextCode()` peek the next code for the new-entity form without consuming it, matching the Figma preview ("0C0001" shown before save) — the real code is only reserved via `nextCode()` at actual save time.
+
+**`CategoryEntity` gained an `imagePath: String?` column** not in the original §3 data model — the Figma "new category" screen (node `33:1484`) has an image picker, matching how categories will likely show an icon in the Phase 3 sales item grid. Added directly to schema v1 since nothing has shipped yet.
+
+**Scope trims vs. the original Phase 2 row**: no standalone categories list/edit/delete UI — Figma only has a "new category" screen, reachable via the "+" next to the category dropdown on the item form; there's no designed entry point for listing, editing, or deleting existing categories, so none was invented. Customer/Item statement and movement screens ("حركة العميل"/"حركة القطعة" buttons exist on the Card screens but navigate nowhere yet) are Phase 3 per the original plan, not added here.
+
+Visually verified on-device (not just compiled) on both emulators: full create → list → card → edit → delete round-trip for Customers; full create → list → card round-trip for Items, including the inline "add category" shortcut; adaptive table (tablet/Expanded) vs. list (phone/Compact) layout switch for both. All 27 unit + 12 instrumented tests still pass after these changes.
+
 ## 8. How to build & run
 
 ```bash
@@ -257,15 +275,15 @@ Pull any screen with the Figma MCP (`get_design_context` — load the `figma-des
 | `8:3` | Invoice print layout (receipt width) | printing |
 | `1:665` | فواتير المشتريات — Purchases table | purchases |
 | `1:731` | فاتورة مشتريات جديدة — New purchase | purchases |
-| `1:754` | العملاء — Customers table | customers |
-| `1:808` | بطاقة عميل — Customer card | customers |
-| `1:836`, `11:783` | عميل جديد — New/edit customer | customers |
-| `1:536` | حركة العميل — Customer statement | customers |
-| `1:858` | المخزون — Items table | inventory |
-| `1:930` | بطاقة قطعة — Item card | inventory |
-| `1:1015`, `33:1390` | قطعة جديدة — New/edit item | inventory |
-| `33:1484` | صنف جديد — New category | inventory |
-| `1:959` | حركة القطعة — Item movement | inventory |
+| `1:754` | العملاء — Customers table | customers ✅ implemented |
+| `1:808` | بطاقة عميل — Customer card | customers ✅ implemented |
+| `1:836`, `11:783` | عميل جديد — New/edit customer | customers ✅ implemented (one shared form; `11:783` assumed to be the same fields pre-filled, not independently fetched) |
+| `1:536` | حركة العميل — Customer statement | customers (Phase 3; button exists on the card, navigates nowhere yet) |
+| `1:858` | المخزون — Items table | inventory ✅ implemented |
+| `1:930` | بطاقة قطعة — Item card | inventory ✅ implemented |
+| `1:1015`, `33:1390` | قطعة جديدة — New/edit item | inventory ✅ implemented (one shared form; `33:1390` assumed to be the same fields pre-filled, not independently fetched) |
+| `33:1484` | صنف جديد — New category | inventory ✅ implemented (create only — no list/edit/delete UI exists in Figma for categories) |
+| `1:959` | حركة القطعة — Item movement | inventory (Phase 3; button exists on the card, navigates nowhere yet) |
 | `1:1122` | التقارير — Reports hub | reports |
 | `1:1549` | نظرة عامة — Overview (date range) | reports |
 | `1:1071` / `1:1052` / `1:1134` | Sales reports: table / new / detail | reports |

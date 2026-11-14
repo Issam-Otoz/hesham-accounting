@@ -19,4 +19,70 @@
     <string name="settings_language">اللغة</string>
     <string name="lang_arabic">العربية</string>
     <string name="lang_english">English</string>
+
+    <string name="action_save">حفظ</string>
+    <string name="action_edit">تعديل</string>
+    <string name="action_delete">حذف</string>
+    <string name="action_cancel">إلغاء</string>
+    <string name="action_add">إضافة</string>
+    <string name="search_hint">بحث</string>
+    <string name="confirm_delete_title">تأكيد الحذف</string>
+    <string name="confirm_delete_message">هل أنت متأكد من الحذف؟ لا يمكن التراجع عن هذا الإجراء.</string>
+
+    <string name="price_level_1">المستوى الأول</string>
+    <string name="price_level_2">المستوى الثاني</string>
+    <string name="price_level_3">المستوى الثالث</string>
+    <string name="customer_level_value_1">مستوى أول</string>
+    <string name="customer_level_value_2">مستوى ثاني</string>
+    <string name="customer_level_value_3">مستوى ثالث</string>
+
+    <string name="customers_new">عميل جديد</string>
+    <string name="customers_edit">تعديل عميل</string>
+    <string name="customers_column_number">الرقم</string>
+    <string name="customers_column_name">العميل</string>
+    <string name="customers_column_code">رمز العميل</string>
+    <string name="customers_column_level">مستوى العميل</string>
+    <string name="customers_column_address">العنوان</string>
+    <string name="customers_column_last_visit">آخر زيارة</string>
+    <string name="customers_column_balance">الرصيد</string>
+    <string name="customer_card_title">بطاقة عميل</string>
+    <string name="customer_field_name">اسم العميل</string>
+    <string name="customer_field_phone">رقم العميل</string>
+    <string name="customer_field_address">عنوان العميل</string>
+    <string name="customer_field_level">مستوى العميل</string>
+    <string name="customer_field_last_visit">آخر زيارة</string>
+    <string name="customer_field_balance">الرصيد بعد آخر فاتورة</string>
+    <string name="customer_movement">حركة العميل</string>
+    <string name="customer_new_subtitle">ادخل تفاصيل عميل جديد</string>
+
+    <string name="inventory_new_item">قطعة جديدة</string>
+    <string name="inventory_edit_item">تعديل قطعة</string>
+    <string name="items_column_number">الرقم</string>
+    <string name="items_column_code">رمز القطعة</string>
+    <string name="items_column_part_number">رقم القطعة</string>
+    <string name="items_column_name">القطعة</string>
+    <string name="items_column_category">الصنف</string>
+    <string name="items_column_avg_cost">متوسط التكلفة</string>
+    <string name="items_column_qty">الرصيد المتبقي</string>
+    <string name="items_column_total">الإجمالي</string>
+    <string name="items_column_last_movement">تاريخ آخر حركة</string>
+    <string name="item_card_title">بطاقة قطعة</string>
+    <string name="item_field_name">اسم القطعة</string>
+    <string name="item_field_code">رمز القطعة</string>
+    <string name="item_field_part_number">رقم القطعة</string>
+    <string name="item_field_category">الصنف</string>
+    <string name="item_field_avg_cost">متوسط التكلفة</string>
+    <string name="item_field_opening_qty">العدد الافتتاحي</string>
+    <string name="item_field_low_stock_threshold">تعقب المخزون</string>
+    <string name="item_field_qty_remaining">الرصيد المتبقي</string>
+    <string name="item_field_total_inventory_cost">إجمالي تكلفة المخزون للقطعة</string>
+    <string name="item_field_last_movement">آخر حركة للقطعة</string>
+    <string name="item_movement">حركة القطعة</string>
+    <string name="item_new_subtitle">ادخل تفاصيل قطعة جديدة</string>
+
+    <string name="category_new">صنف جديد</string>
+    <string name="category_field_name">اسم الصنف</string>
+    <string name="category_add_new">إضافة صنف جديد</string>
+
+    <string name="date_not_available">—</string>
 </resources>

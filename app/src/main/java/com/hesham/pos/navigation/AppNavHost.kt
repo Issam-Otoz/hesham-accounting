@@ -7,8 +7,15 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import com.hesham.pos.R
+import com.hesham.pos.feature.customers.CustomerCardRoute
+import com.hesham.pos.feature.customers.CustomerEditRoute
+import com.hesham.pos.feature.customers.CustomerListRoute
 import com.hesham.pos.feature.home.HomeDestination
 import com.hesham.pos.feature.home.HomeScreen
+import com.hesham.pos.feature.inventory.CategoryEditRoute
+import com.hesham.pos.feature.inventory.ItemCardRoute
+import com.hesham.pos.feature.inventory.ItemEditRoute
+import com.hesham.pos.feature.inventory.ItemListRoute
 import com.hesham.pos.feature.placeholder.PlaceholderScreen
 import com.hesham.pos.feature.settings.SettingsScreen
 
@@ -27,10 +34,46 @@ fun AppNavHost(navController: NavHostController = rememberNavController()) {
         composable<NewReceipt> { PlaceholderScreen(stringResource(R.string.home_new_receipt), back) }
         composable<SalesInvoices> { PlaceholderScreen(stringResource(R.string.home_sales_invoices), back) }
         composable<PurchaseInvoices> { PlaceholderScreen(stringResource(R.string.home_purchase_invoices), back) }
-        composable<Inventory> { PlaceholderScreen(stringResource(R.string.home_inventory), back) }
-        composable<Customers> { PlaceholderScreen(stringResource(R.string.home_customers), back) }
         composable<Reports> { PlaceholderScreen(stringResource(R.string.home_reports), back) }
         composable<Settings> { SettingsScreen(onBack = back) }
+
+        composable<Customers> {
+            CustomerListRoute(
+                onBack = back,
+                onNewCustomer = { navController.navigate(CustomerEdit()) },
+                onCustomerClick = { id -> navController.navigate(CustomerCard(id)) },
+            )
+        }
+        composable<CustomerCard> {
+            CustomerCardRoute(
+                onBack = back,
+                onEdit = { id -> navController.navigate(CustomerEdit(id)) },
+                onMovement = { /* Phase 3: customer statement */ },
+            )
+        }
+        composable<CustomerEdit> { CustomerEditRoute(onBack = back) }
+
+        composable<Inventory> {
+            ItemListRoute(
+                onBack = back,
+                onNewItem = { navController.navigate(ItemEdit()) },
+                onItemClick = { id -> navController.navigate(ItemCard(id)) },
+            )
+        }
+        composable<ItemCard> {
+            ItemCardRoute(
+                onBack = back,
+                onEdit = { id -> navController.navigate(ItemEdit(id)) },
+                onMovement = { /* Phase 3: item movement */ },
+            )
+        }
+        composable<ItemEdit> {
+            ItemEditRoute(
+                onBack = back,
+                onNewCategory = { navController.navigate(CategoryEdit) },
+            )
+        }
+        composable<CategoryEdit> { CategoryEditRoute(onBack = back) }
     }
 }
 

@@ -18,4 +18,70 @@
     <string name="settings_language">Language</string>
     <string name="lang_arabic">العربية</string>
     <string name="lang_english">English</string>
+
+    <string name="action_save">Save</string>
+    <string name="action_edit">Edit</string>
+    <string name="action_delete">Delete</string>
+    <string name="action_cancel">Cancel</string>
+    <string name="action_add">Add</string>
+    <string name="search_hint">Search</string>
+    <string name="confirm_delete_title">Confirm delete</string>
+    <string name="confirm_delete_message">Are you sure you want to delete this? This cannot be undone.</string>
+
+    <string name="price_level_1">Level 1</string>
+    <string name="price_level_2">Level 2</string>
+    <string name="price_level_3">Level 3</string>
+    <string name="customer_level_value_1">Level 1</string>
+    <string name="customer_level_value_2">Level 2</string>
+    <string name="customer_level_value_3">Level 3</string>
+
+    <string name="customers_new">New Customer</string>
+    <string name="customers_edit">Edit Customer</string>
+    <string name="customers_column_number">#</string>
+    <string name="customers_column_name">Customer</string>
+    <string name="customers_column_code">Code</string>
+    <string name="customers_column_level">Price Level</string>
+    <string name="customers_column_address">Address</string>
+    <string name="customers_column_last_visit">Last Visit</string>
+    <string name="customers_column_balance">Balance</string>
+    <string name="customer_card_title">Customer Card</string>
+    <string name="customer_field_name">Customer Name</string>
+    <string name="customer_field_phone">Phone Number</string>
+    <string name="customer_field_address">Address</string>
+    <string name="customer_field_level">Price Level</string>
+    <string name="customer_field_last_visit">Last Visit</string>
+    <string name="customer_field_balance">Balance After Last Invoice</string>
+    <string name="customer_movement">Customer Statement</string>
+    <string name="customer_new_subtitle">Enter the new customer\'s details</string>
+
+    <string name="inventory_new_item">New Item</string>
+    <string name="inventory_edit_item">Edit Item</string>
+    <string name="items_column_number">#</string>
+    <string name="items_column_code">Code</string>
+    <string name="items_column_part_number">Part #</string>
+    <string name="items_column_name">Item</string>
+    <string name="items_column_category">Category</string>
+    <string name="items_column_avg_cost">Avg. Cost</string>
+    <string name="items_column_qty">Qty on Hand</string>
+    <string name="items_column_total">Total</string>
+    <string name="items_column_last_movement">Last Movement</string>
+    <string name="item_card_title">Item Card</string>
+    <string name="item_field_name">Item Name</string>
+    <string name="item_field_code">Item Code</string>
+    <string name="item_field_part_number">Part Number</string>
+    <string name="item_field_category">Category</string>
+    <string name="item_field_avg_cost">Average Cost</string>
+    <string name="item_field_opening_qty">Opening Quantity</string>
+    <string name="item_field_low_stock_threshold">Low Stock Threshold</string>
+    <string name="item_field_qty_remaining">Quantity on Hand</string>
+    <string name="item_field_total_inventory_cost">Total Inventory Cost</string>
+    <string name="item_field_last_movement">Last Movement</string>
+    <string name="item_movement">Item Movement</string>
+    <string name="item_new_subtitle">Enter the new item\'s details</string>
+
+    <string name="category_new">New Category</string>
+    <string name="category_field_name">Category Name</string>
+    <string name="category_add_new">Add New Category</string>
+
+    <string name="date_not_available">—</string>
 </resources>
