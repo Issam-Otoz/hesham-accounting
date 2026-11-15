@@ -28,6 +28,8 @@ class SalesRepository @Inject constructor(
 ) {
     fun observeAll(): Flow<List<SalesInvoiceEntity>> = salesInvoiceDao.observeAll()
 
+    fun search(query: String): Flow<List<SalesInvoiceEntity>> = salesInvoiceDao.search(query)
+
     suspend fun getById(id: Long): SalesInvoiceEntity? = salesInvoiceDao.getById(id)
 
     suspend fun linesForInvoice(invoiceId: Long): List<SalesInvoiceLineEntity> = salesInvoiceDao.linesForInvoice(invoiceId)

@@ -33,6 +33,8 @@ import com.hesham.pos.core.ui.formatUsd
 @Composable
 fun CustomerStatementRoute(
     onBack: () -> Unit,
+    onInvoiceClick: (Long) -> Unit,
+    onReceiptClick: (Long) -> Unit,
     viewModel: CustomerStatementViewModel = hiltViewModel(),
 ) {
     val uiState by viewModel.uiState.collectAsState()
@@ -71,7 +73,17 @@ fun CustomerStatementRoute(
                 TableColumn(stringResource(R.string.statement_column_amount)) { Text(it.amount.formatUsd()) },
                 TableColumn(stringResource(R.string.statement_column_balance)) { entry -> StatementBalanceText(entry.balanceAfter) },
             )
-            DataTable(columns = columns, rows = uiState.entries, modifier = Modifier.padding(top = 16.dp))
+            DataTable(
+                columns = columns,
+                rows = uiState.entries,
+                modifier = Modifier.padding(top = 16.dp),
+                onRowClick = { entry ->
+                    when (entry) {
+                        is StatementEntry.InvoiceEntry -> onInvoiceClick(entry.invoice.id)
+                        is StatementEntry.ReceiptEntry -> onReceiptClick(entry.receipt.id)
+                    }
+                },
+            )
         }
     }
 }

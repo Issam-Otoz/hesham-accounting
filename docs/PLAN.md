@@ -127,7 +127,7 @@ Each phase ends in a **buildable, runnable app** on the emulator/Tab A11 and a c
 | **1** | **Core domain + DB** — ✅ *done, see §7* | All Room entities/DAOs, `DocumentNumbering`, `Money`, `PaymentSplitter`, `BalanceCalculator`, `PinManager`. Unit tests for numbering + payment rules + balance; instrumented Room/PinManager tests run on the emulator. No migrations yet (nothing to migrate from at schema v1). Settings DataStore deliberately deferred — see §7. | 0 |
 | **2** | **Customers + Inventory** — ✅ *done, see §7b* | Customers: table (tablet) / list (phone), search, card, new/edit, delete. Inventory: items table, card, new/edit (with image), delete; category create (inline, from the item form's "+"). Shared `DataTable` + `SearchField` + `Pager` + `LabeledField`/`AppTextField`/`ImagePicker` components. | 1 |
 | **3** | **Sales flow** (the core) — ✅ *done, see §7c* | New invoice: pick customer → card confirm → items by category with +/− → cart → payment screen with auto-fill rules → success. Invoices table + detail (delete, with reversal). Customer statement + item movement screens. Low-stock notification. | 2 |
-| **4** | **Receipts + Purchases** | New receipt (USD + rate → SYP), table, detail. New purchase (code → item autofill, qty, cost → updates stock + avg cost), table. | 2 |
+| **4** | **Receipts + Purchases** — ✅ *done, see §7d* | New receipt (USD + rate → SYP), table, detail, edit. New purchase (code → item autofill, qty, cost → updates stock + avg cost), table. | 2 |
 | **5** | **Reports** | Hub, overview (date range), sales / profit / inventory / debt: new (filters), saved list, detail. | 3, 4 |
 | **6** | **Printing + sharing** | Invoice & receipt print templates, ESC/POS (Bluetooth + USB) + system print, PDF render, WhatsApp share. Print/send buttons live on all detail + success screens. | 3, 4 |
 | **7** | **Settings + release** | Printer config UI, PIN change, language switch, backup export/import, clear-all (PIN), app icon, signing config, tablet QA pass on Tab A11, release APK. | 6 |
@@ -152,6 +152,8 @@ Suggested order: 0 → 1 → 2 → 3 → 4 → 5 → 6 → 7. Phases 4 and 5 can
 - **Full Android SDK lives at `~/.local/android-sdk`** (platforms 31/34/36, build-tools 35/36, emulator 37.x, system images android-36 arm64, cmdline-tools). `~/Library/Android/sdk` only has platform-tools — ignore it. Set `ANDROID_HOME=~/.local/android-sdk` (and `local.properties` → `sdk.dir`).
 - No Android Studio installed (optional — Gradle CLI + emulator via adb is enough).
 - Existing AVDs are phones (`Pixel_8_*`); Phase 0 adds a tablet AVD (`Tab_A11_API_36`, Pixel Tablet profile, android-36 google_apis arm64) for testing.
+- **`adb` device serials (`emulator-5554`/`-5556`) are not stably bound to a given AVD across sessions** — check with `adb -s <serial> emu avd name` before assuming which is the tablet vs. phone. Emulator data also doesn't persist across the conductor workspace's sessions in practice — expect to reseed a test customer/item at the start of on-device verification.
+- **If the Figma MCP rate limit is hit mid-phase, ask the user for the file's `.fig` export instead of falling back to pure inference.** It's a zip containing `canvas.fig`: 8-byte magic `"fig-kiwi"` + a 4-byte length-prefixed Kiwi schema blob + a second length-prefixed **zstd**-compressed blob (the `zstd` CLI is already on this machine via Homebrew) holding the real document. Decompressing that and scanning for printable ASCII/UTF-8 (Arabic) runs surfaces every layer's exact text — field labels, button sets, table columns, designer notes — without needing a Kiwi schema parser for node geometry. See §7d for a worked example.
 
 
 ---
@@ -250,6 +252,26 @@ Delivered: `feature/sales` — `SalesRepository` (the one-transaction compositio
 
 Visually verified on-device, full round-trip: pick customer → add items → cart → payment (cash-USD button, conversion-rate unlocking SYP, manual entry recomputing debt, debt button) → confirm → success screen with correctly-sequenced invoice numbers (`INV26-110001`, `...002`, `...003`) → Sales Invoices list → Invoice Detail → Customer Statement → Item Movement, with stock decrement and customer balance/`lastVisit` all correct at each step; then invoice deletion verified to fully reverse both stock and balance. All 27 unit + 12 instrumented tests still pass after these changes.
 
+## 7d. HANDOFF — Phase 4 (Receipts + Purchases), as of 2026-11-16
+
+**This phase was implemented with the actual Figma source file available locally** (`.fig`, user-attached) rather than through the rate-limited MCP server. The `.fig` container format turned out to be reverse-engineerable without any library: 8-byte magic `"fig-kiwi"`, a 4-byte length + raw Kiwi-encoded schema blob, a second 4-byte length, then a zstd-compressed blob (`zstd` CLI, already on this machine via Homebrew) holding the actual document. Decompressing that and scanning for UTF-8 text runs (ASCII + Arabic multi-byte sequences) surfaced every layer's real text content — exact field labels, button sets, table columns, and designer notes — without needing a full Kiwi schema parser to reconstruct node geometry. This is a far higher-fidelity source than a single `get_design_context` call per node, and is worth repeating next time the MCP rate limit blocks a phase: ask for the `.fig` export and grep it the same way, rather than inferring from node-map descriptions alone.
+
+Delivered: `feature/receipts` — `ReceiptsRepository` (`createReceipt`/`updateReceipt`/`deleteReceipt`, all balance-transactional like Phase 3's sales flow), `NewReceiptViewModel`/`Screen` (customer search → confirm card → نقد دولار / تحويل العملة / نقد سوري, SYP locked until a rate is entered, exactly mirroring the Payment screen's rules per the designer note found in the file), `ReceiptSuccessScreen`, `ReceiptListViewModel`/`Screen` (searchable + paginated, like Customers/Items), `ReceiptDetailViewModel`/`Screen`, and `ReceiptEditViewModel`/`Screen` — **receipts get a real Edit screen, unlike sales invoices**: the `.fig` text dump confirmed a تعديل (edit) button on the receipt detail screen that doesn't exist on the invoice detail screen, and editing a receipt (amount/rate only, no stock/multi-line complexity) is safe to reverse-and-reapply, unlike editing an invoice.
+
+Delivered: `feature/purchases` — `PurchasesRepository` (`createPurchase`: single-line receiving flow, assigns a `B{YY}-{MM}{NNNN}` number, grows `qtyOnHand`, and reweights `avgCost` via `(oldQty*oldAvgCost + newQty*unitCost) / (oldQty+newQty)`), `PurchaseLineRow` (the Purchases table is **per-line, not per-invoice** grain — confirmed by the `.fig` dump showing item/code/qty/price columns directly in the table, and by there being no separate "Purchase Detail" node anywhere in the file; the table itself is the detail view), `PurchaseListViewModel`/`Screen`, `NewPurchaseViewModel`/`Screen` (single item-code field that autofills the item name via an exact-match `ItemDao.getByCode`, then qty/cost/date — no multi-line cart, matching the single designed node).
+
+New shared component: `core/designsystem/components/DatePickerField.kt` (Material3 `DatePickerDialog`), used by the New Purchase date field — the `.fig` note "عند الضغط على زر التاريخ بيطلع كلاندر" ("pressing the date button shows a calendar") confirmed this needed to be a real date picker, not a static now().
+
+**Bug found and fixed — `DatePickerField` selected the wrong day near local midnight.** Compose's `DatePickerState` works in UTC-midnight milliseconds for a calendar date, not an absolute instant; passing `Instant.now().toEpochMilli()` directly is only correct when the local and UTC calendar dates happen to match. Damascus is UTC+3, so anytime between local midnight and ~03:00 the UTC date is still "yesterday" — the picker showed and would have saved the wrong date for roughly 3 hours every night. Caught by chance because this session's on-device testing happened to run just past local midnight. Fixed by converting through `Instant.atZone(ZoneId.systemDefault()).toLocalDate()` before computing the UTC-midnight millis the picker expects, and converting the picker's result back the same way.
+
+**Found but not fixed — `PrimaryButton`'s short confirm-verb labels ("تم", "حفظ") sometimes wrap mid-word on the phone emulator (`Pixel_8_Play_API_36`, 420dpi) only; never reproduces on the tablet (`Tab_A11_API_36`, 240dpi), which is the designer-confirmed primary target ("البرنامج سيعمل على TAB A11" per the `.fig` notes).** Confirmed pre-existing (reproduces on the Phase 2 `ItemEditScreen` save button too, not something Phase 4 introduced) and confirmed NOT a simple available-width issue (the button spans near-full screen width when it happens). Tried setting the shared `Text`'s `maxLines` from 2 to 1: that stopped the wrap but silently *clipped* several Home-screen button labels that legitimately need 2 lines at phone width (e.g. "فواتير المبيعات" → "فواتير"), so it was reverted. Root cause is still unknown (suspect something in how Compose's line-breaker treats a short unbreakable string when `maxLines > 1` is set, specific to this font/density combination) and needs an actual Compose-rendering investigation, not a one-line component tweak. Left as a known, non-blocking, phone-only cosmetic gap.
+
+**Small retrofit found via the `.fig` text dump and fixed in this phase**: the Sales Invoices list (Phase 3) was missing the search field its own designer note calls for ("البحث هون بيكون باسم العميل او رقم الفاتورة"). Added `SalesInvoiceDao.search()` (same customer-name-or-document-number join pattern as the new `ReceiptDao.search()`) and wired a `SearchField` into `SalesInvoiceListScreen`, matching the new Receipts/Purchases lists.
+
+**Navigation decisions made without a direct designer citation**: the Receipts list (`1:588`) has no Home-screen button of its own — confirmed by Home's fixed 8-tile layout (`home_new_receipt` is the only receipt-related tile, matching `home_new_invoice`'s "create directly" pattern, not a "browse list" pattern) — so it's reached via a small list icon in `NewReceiptScreen`'s top bar instead, a judgment call rather than a reproduced design. `CustomerStatementScreen` rows (both invoice and receipt entries) now navigate to their respective detail screens, which they didn't in Phase 3.
+
+Visually verified on-device, full round-trip: New Receipt (search → confirm card → amount/rate, SYP lock→unlock→auto-compute) → success screen (4 buttons: طباعة/حفظ/إرسال/تم, one more than invoices) → Receipts list (search, pagination) → Receipt Detail → Edit (amount change reverses and reapplies the balance correctly) → Delete (balance reversed back to 0); and New Purchase (code → autofill → qty/cost → date-picker, with the UTC-midnight bug fixed and reverified) → Purchases list showing the correct per-line row → Inventory confirming both `qtyOnHand` and the reweighted `avgCost` (100 @ 5.000 + 50 @ 6.000 → 150 @ 5.333) updated correctly. Compact (phone) adaptive layout spot-checked for the Purchases list and New Purchase form (both correct, modulo the known button-wrap gap above). All 27 unit + 12 instrumented tests still pass.
+
 ## 8. How to build & run
 
 ```bash
@@ -276,10 +298,10 @@ Pull any screen with the Figma MCP (`get_design_context` — load the `figma-des
 | Node | Screen | Module |
 |---|---|---|
 | `1:370` | الشاشة الرئيسية — Home | home ✅ implemented |
-| `1:11` | سند قبض جديد — New receipt (customer search → card → USD, rate, SYP → تم) | receipts |
-| `10:452` | Receipt success (print / save / send) | receipts |
-| `1:588` | سندات القبض — Receipts table | receipts |
-| `1:636` | سند قبض — Receipt detail | receipts |
+| `1:11` | سند قبض جديد — New receipt (customer search → card → USD, rate, SYP → تم) | receipts ✅ implemented |
+| `10:452` | Receipt success (print / save / send) | receipts ✅ implemented |
+| `1:588` | سندات القبض — Receipts table | receipts ✅ implemented |
+| `1:636` | سند قبض — Receipt detail | receipts ✅ implemented (+ edit, confirmed designed via the تعديل button) |
 | `1:57` | فاتورة جديدة — New invoice: pick customer | sales |
 | `10:346` | الأصناف — category picker | sales |
 | `1:106` | Items grid with qty +/− and total | sales |
@@ -289,17 +311,17 @@ Pull any screen with the Figma MCP (`get_design_context` — load the `figma-des
 | `1:429` | فواتير المبيعات — Sales invoices table | sales |
 | `1:477` | فاتورة مبيعات — Invoice detail (print/send/edit/delete) | sales |
 | `8:3` | Invoice print layout (receipt width) | printing |
-| `1:665` | فواتير المشتريات — Purchases table | purchases |
-| `1:731` | فاتورة مشتريات جديدة — New purchase | purchases |
+| `1:665` | فواتير المشتريات — Purchases table | purchases ✅ implemented (per-line grain — no separate detail node exists) |
+| `1:731` | فاتورة مشتريات جديدة — New purchase | purchases ✅ implemented |
 | `1:754` | العملاء — Customers table | customers ✅ implemented |
 | `1:808` | بطاقة عميل — Customer card | customers ✅ implemented |
 | `1:836`, `11:783` | عميل جديد — New/edit customer | customers ✅ implemented (one shared form; `11:783` assumed to be the same fields pre-filled, not independently fetched) |
-| `1:536` | حركة العميل — Customer statement | customers (Phase 3; button exists on the card, navigates nowhere yet) |
+| `1:536` | حركة العميل — Customer statement | customers ✅ implemented (Phase 3; Phase 4 added row-tap navigation to invoice/receipt detail) |
 | `1:858` | المخزون — Items table | inventory ✅ implemented |
 | `1:930` | بطاقة قطعة — Item card | inventory ✅ implemented |
 | `1:1015`, `33:1390` | قطعة جديدة — New/edit item | inventory ✅ implemented (one shared form; `33:1390` assumed to be the same fields pre-filled, not independently fetched) |
 | `33:1484` | صنف جديد — New category | inventory ✅ implemented (create only — no list/edit/delete UI exists in Figma for categories) |
-| `1:959` | حركة القطعة — Item movement | inventory (Phase 3; button exists on the card, navigates nowhere yet) |
+| `1:959` | حركة القطعة — Item movement | inventory ✅ implemented (Phase 3) |
 | `1:1122` | التقارير — Reports hub | reports |
 | `1:1549` | نظرة عامة — Overview (date range) | reports |
 | `1:1071` / `1:1052` / `1:1134` | Sales reports: table / new / detail | reports |

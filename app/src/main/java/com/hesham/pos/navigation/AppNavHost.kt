@@ -28,6 +28,15 @@ import com.hesham.pos.feature.inventory.ItemEditRoute
 import com.hesham.pos.feature.inventory.ItemListRoute
 import com.hesham.pos.feature.inventory.ItemMovementRoute
 import com.hesham.pos.feature.placeholder.PlaceholderScreen
+import com.hesham.pos.feature.purchases.NewPurchaseScreen
+import com.hesham.pos.feature.purchases.NewPurchaseViewModel
+import com.hesham.pos.feature.purchases.PurchaseListRoute
+import com.hesham.pos.feature.receipts.NewReceiptScreen
+import com.hesham.pos.feature.receipts.NewReceiptViewModel
+import com.hesham.pos.feature.receipts.ReceiptDetailRoute
+import com.hesham.pos.feature.receipts.ReceiptEditRoute
+import com.hesham.pos.feature.receipts.ReceiptListRoute
+import com.hesham.pos.feature.receipts.ReceiptSuccessScreen
 import com.hesham.pos.feature.sales.CartScreen
 import com.hesham.pos.feature.sales.InvoiceDetailRoute
 import com.hesham.pos.feature.sales.InvoiceSuccessScreen
@@ -49,8 +58,71 @@ fun AppNavHost(navController: NavHostController = rememberNavController()) {
                 onNotificationsClick = { /* bell icon has no dedicated screen in the design */ },
             )
         }
-        composable<NewReceipt> { PlaceholderScreen(stringResource(R.string.home_new_receipt), back) }
-        composable<PurchaseInvoices> { PlaceholderScreen(stringResource(R.string.home_purchase_invoices), back) }
+        composable<NewReceipt> {
+            val viewModel: NewReceiptViewModel = hiltViewModel()
+            val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+            NewReceiptScreen(
+                uiState = uiState,
+                onBack = back,
+                onHistoryClick = { navController.navigate(Receipts) },
+                onQueryChange = viewModel::onCustomerSearchChange,
+                onSelectCustomer = viewModel::selectCustomer,
+                onAmountChange = viewModel::onAmountChange,
+                onConversionRateChange = viewModel::onConversionRateChange,
+                onDone = { viewModel.confirmReceipt() },
+            )
+            val receiptNumber = uiState.createdReceiptNumber
+            if (receiptNumber != null) {
+                LaunchedEffect(receiptNumber) {
+                    navController.navigate(ReceiptSuccess(receiptNumber)) {
+                        popUpTo<NewReceipt> { inclusive = true }
+                    }
+                }
+            }
+        }
+        composable<ReceiptSuccess> { entry ->
+            val route: ReceiptSuccess = entry.toRoute()
+            ReceiptSuccessScreen(
+                receiptNumber = route.receiptNumber,
+                onDone = { navController.popBackStack(Home, inclusive = false) },
+            )
+        }
+        composable<Receipts> {
+            ReceiptListRoute(
+                onBack = back,
+                onReceiptClick = { id -> navController.navigate(ReceiptDetail(id)) },
+            )
+        }
+        composable<ReceiptDetail> {
+            ReceiptDetailRoute(
+                onBack = back,
+                onEdit = { id -> navController.navigate(ReceiptEdit(id)) },
+            )
+        }
+        composable<ReceiptEdit> { ReceiptEditRoute(onBack = back) }
+
+        composable<PurchaseInvoices> {
+            PurchaseListRoute(
+                onBack = back,
+                onNewPurchase = { navController.navigate(NewPurchase) },
+            )
+        }
+        composable<NewPurchase> {
+            val viewModel: NewPurchaseViewModel = hiltViewModel()
+            val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+            NewPurchaseScreen(
+                uiState = uiState,
+                onBack = back,
+                onCodeChange = viewModel::onCodeChange,
+                onPriceChange = viewModel::onPriceChange,
+                onQtyChange = viewModel::onQtyChange,
+                onDateChange = viewModel::onDateChange,
+                onDone = { viewModel.confirmPurchase() },
+            )
+            LaunchedEffect(uiState.createdPurchaseNumber) {
+                if (uiState.createdPurchaseNumber != null) back()
+            }
+        }
         composable<Reports> { PlaceholderScreen(stringResource(R.string.home_reports), back) }
         composable<Settings> { SettingsScreen(onBack = back) }
 
@@ -69,7 +141,13 @@ fun AppNavHost(navController: NavHostController = rememberNavController()) {
             )
         }
         composable<CustomerEdit> { CustomerEditRoute(onBack = back) }
-        composable<CustomerStatement> { CustomerStatementRoute(onBack = back) }
+        composable<CustomerStatement> {
+            CustomerStatementRoute(
+                onBack = back,
+                onInvoiceClick = { id -> navController.navigate(InvoiceDetail(id)) },
+                onReceiptClick = { id -> navController.navigate(ReceiptDetail(id)) },
+            )
+        }
 
         composable<Inventory> {
             ItemListRoute(

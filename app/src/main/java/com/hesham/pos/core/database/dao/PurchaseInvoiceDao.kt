@@ -33,6 +33,9 @@ interface PurchaseInvoiceDao {
     @Query("SELECT * FROM purchase_invoices ORDER BY date DESC")
     fun observeAll(): Flow<List<PurchaseInvoiceEntity>>
 
+    @Query("SELECT * FROM purchase_lines")
+    fun observeAllLines(): Flow<List<PurchaseLineEntity>>
+
     @Query(
         "SELECT purchase_lines.* FROM purchase_lines " +
             "JOIN purchase_invoices ON purchase_invoices.id = purchase_lines.purchaseId " +

@@ -6,7 +6,12 @@ sealed interface Route
 
 @Serializable data object Home : Route
 @Serializable data object NewReceipt : Route
+@Serializable data class ReceiptSuccess(val receiptNumber: String) : Route
+@Serializable data object Receipts : Route
+@Serializable data class ReceiptDetail(val receiptId: Long) : Route
+@Serializable data class ReceiptEdit(val receiptId: Long) : Route
 @Serializable data object PurchaseInvoices : Route
+@Serializable data object NewPurchase : Route
 @Serializable data object Reports : Route
 @Serializable data object Settings : Route
 

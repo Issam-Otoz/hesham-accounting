@@ -1,7 +1,9 @@
 package com.hesham.pos.feature.sales
 
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -27,6 +29,7 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import com.hesham.pos.R
 import com.hesham.pos.core.database.entities.SalesInvoiceEntity
 import com.hesham.pos.core.designsystem.components.DataTable
+import com.hesham.pos.core.designsystem.components.SearchField
 import com.hesham.pos.core.designsystem.components.TableColumn
 import com.hesham.pos.core.designsystem.theme.BalanceCredit
 import com.hesham.pos.core.designsystem.theme.BalanceDebt
@@ -58,6 +61,13 @@ fun SalesInvoiceListRoute(
         },
     ) { padding ->
         Column(modifier = Modifier.fillMaxSize().padding(padding).padding(16.dp)) {
+            Row(modifier = Modifier.fillMaxWidth().padding(bottom = 16.dp), horizontalArrangement = Arrangement.End) {
+                SearchField(
+                    query = uiState.query,
+                    onQueryChange = viewModel::onQueryChange,
+                    placeholder = stringResource(R.string.search_hint),
+                )
+            }
             if (isExpanded) {
                 val columns = listOf(
                     TableColumn<SalesInvoiceEntity>(stringResource(R.string.invoices_column_number)) {

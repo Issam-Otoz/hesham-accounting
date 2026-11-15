@@ -37,6 +37,14 @@ interface SalesInvoiceDao {
     @Query("SELECT * FROM sales_invoices ORDER BY date DESC")
     fun observeAll(): Flow<List<SalesInvoiceEntity>>
 
+    /** Designer note: "search here is by customer name or invoice number." */
+    @Query(
+        "SELECT sales_invoices.* FROM sales_invoices JOIN customers ON customers.id = sales_invoices.customerId " +
+            "WHERE customers.name LIKE '%' || :query || '%' OR sales_invoices.number LIKE '%' || :query || '%' " +
+            "ORDER BY sales_invoices.date DESC",
+    )
+    fun search(query: String): Flow<List<SalesInvoiceEntity>>
+
     @Query("SELECT * FROM sales_invoices WHERE customerId = :customerId ORDER BY date DESC")
     fun observeForCustomer(customerId: Long): Flow<List<SalesInvoiceEntity>>
 

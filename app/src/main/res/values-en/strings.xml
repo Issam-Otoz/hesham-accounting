@@ -154,4 +154,38 @@
     <string name="movement_column_price">Price</string>
     <string name="movement_doc_type_sale">Sales Invoice</string>
     <string name="movement_doc_type_purchase">Purchase Invoice</string>
+
+    <string name="home_receipts">Receipts</string>
+    <string name="receipt_success_number">Receipt %1$s</string>
+
+    <string name="receipts_column_number">#</string>
+    <string name="receipts_column_receipt_number">Receipt #</string>
+    <string name="receipts_column_customer">Customer</string>
+    <string name="receipts_column_date">Date</string>
+    <string name="receipts_column_amount">Amount</string>
+    <string name="receipts_column_balance">Balance After Receipt</string>
+
+    <string name="receipt_detail_title">Receipt</string>
+    <string name="receipt_detail_number_label">Receipt #</string>
+    <string name="receipt_detail_date_label">Date</string>
+    <string name="receipt_detail_customer_label">Customer</string>
+    <string name="receipt_detail_amount_usd">Amount (USD)</string>
+    <string name="receipt_detail_conversion_rate">Conversion Rate</string>
+    <string name="receipt_detail_amount_syp">Amount (SYP)</string>
+    <string name="receipt_detail_balance_after">Balance After Receipt</string>
+    <string name="receipt_edit_title">Edit Receipt</string>
+
+    <string name="purchase_new">New Purchase</string>
+    <string name="purchases_column_number">#</string>
+    <string name="purchases_column_invoice_number">Invoice #</string>
+    <string name="purchases_column_item">Item</string>
+    <string name="purchases_column_item_code">Item Code</string>
+    <string name="purchases_column_qty">Qty</string>
+    <string name="purchases_column_price">Price</string>
+    <string name="purchases_column_total">Total</string>
+    <string name="purchases_column_net_total">Invoice Net Total</string>
+    <string name="purchases_column_date">Date</string>
+    <string name="purchase_item_not_found">Item not found</string>
+    <string name="purchase_price_hint">Enter the price</string>
+    <string name="purchase_qty_hint">Enter the quantity</string>
 </resources>

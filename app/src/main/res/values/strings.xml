@@ -155,4 +155,38 @@
     <string name="movement_column_price">السعر</string>
     <string name="movement_doc_type_sale">فاتورة مبيعات</string>
     <string name="movement_doc_type_purchase">فاتورة مشتريات</string>
+
+    <string name="home_receipts">سندات القبض</string>
+    <string name="receipt_success_number">سند %1$s</string>
+
+    <string name="receipts_column_number">الرقم</string>
+    <string name="receipts_column_receipt_number">رقم السند</string>
+    <string name="receipts_column_customer">العميل</string>
+    <string name="receipts_column_date">التاريخ</string>
+    <string name="receipts_column_amount">قيمة السند</string>
+    <string name="receipts_column_balance">الرصيد بعد السند</string>
+
+    <string name="receipt_detail_title">سند قبض</string>
+    <string name="receipt_detail_number_label">رقم السند</string>
+    <string name="receipt_detail_date_label">التاريخ</string>
+    <string name="receipt_detail_customer_label">العميل</string>
+    <string name="receipt_detail_amount_usd">المبلغ دولار</string>
+    <string name="receipt_detail_conversion_rate">معامل تحويل العملة</string>
+    <string name="receipt_detail_amount_syp">المبلغ سوري</string>
+    <string name="receipt_detail_balance_after">الرصيد بعد السند</string>
+    <string name="receipt_edit_title">تعديل سند قبض</string>
+
+    <string name="purchase_new">فاتورة مشتريات جديدة</string>
+    <string name="purchases_column_number">الرقم</string>
+    <string name="purchases_column_invoice_number">رقم الفاتورة</string>
+    <string name="purchases_column_item">القطعة</string>
+    <string name="purchases_column_item_code">رمز القطعة</string>
+    <string name="purchases_column_qty">العدد</string>
+    <string name="purchases_column_price">السعر</string>
+    <string name="purchases_column_total">الإجمالي</string>
+    <string name="purchases_column_net_total">صافي الفاتورة</string>
+    <string name="purchases_column_date">التاريخ</string>
+    <string name="purchase_item_not_found">لم يتم العثور على القطعة</string>
+    <string name="purchase_price_hint">ادخل السعر</string>
+    <string name="purchase_qty_hint">ادخل العدد</string>
 </resources>

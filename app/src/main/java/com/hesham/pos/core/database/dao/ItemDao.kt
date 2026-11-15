@@ -6,6 +6,7 @@ import androidx.room.Insert
 import androidx.room.Query
 import androidx.room.Update
 import com.hesham.pos.core.database.entities.ItemEntity
+import com.hesham.pos.core.domain.Money
 import kotlinx.coroutines.flow.Flow
 
 @Dao
@@ -22,6 +23,10 @@ interface ItemDao {
 
     @Query("SELECT * FROM items WHERE id = :id")
     suspend fun getById(id: Long): ItemEntity?
+
+    /** Exact-match lookup for the "type a code, autofill the item" purchase flow (designer note 1:731). */
+    @Query("SELECT * FROM items WHERE code = :code LIMIT 1")
+    suspend fun getByCode(code: String): ItemEntity?
 
     @Query("SELECT * FROM items WHERE id = :id")
     fun observeById(id: Long): Flow<ItemEntity?>
@@ -43,4 +48,11 @@ interface ItemDao {
 
     @Query("UPDATE items SET qtyOnHand = qtyOnHand + :delta, lastMovementAt = :movementAt WHERE id = :id")
     suspend fun adjustQty(id: Long, delta: Int, movementAt: Long)
+
+    /** Purchase receiving: increases stock and resets avgCost to the newly-computed weighted average. */
+    @Query(
+        "UPDATE items SET qtyOnHand = qtyOnHand + :delta, avgCost = :newAvgCost, lastMovementAt = :movementAt " +
+            "WHERE id = :id",
+    )
+    suspend fun adjustQtyAndAvgCost(id: Long, delta: Int, newAvgCost: Money, movementAt: Long)
 }
