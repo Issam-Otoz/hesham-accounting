@@ -88,6 +88,7 @@
     <string name="action_done">Done</string>
     <string name="action_print">Print</string>
     <string name="action_send">Send</string>
+    <string name="print_saved_to_downloads">Saved to Downloads</string>
 
     <string name="low_stock_channel_name">Low Stock Alerts</string>
     <string name="low_stock_notification_title">Low Stock Alert</string>

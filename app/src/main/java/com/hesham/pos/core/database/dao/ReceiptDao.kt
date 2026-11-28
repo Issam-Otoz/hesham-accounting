@@ -23,6 +23,9 @@ interface ReceiptDao {
     @Query("SELECT * FROM receipts WHERE id = :id")
     suspend fun getById(id: Long): ReceiptEntity?
 
+    @Query("SELECT * FROM receipts WHERE number = :number")
+    suspend fun getByNumber(number: String): ReceiptEntity?
+
     @Query("SELECT * FROM receipts WHERE id = :id")
     fun observeById(id: Long): Flow<ReceiptEntity?>
 

@@ -33,7 +33,7 @@ import com.hesham.pos.feature.receipts.NewReceiptViewModel
 import com.hesham.pos.feature.receipts.ReceiptDetailRoute
 import com.hesham.pos.feature.receipts.ReceiptEditRoute
 import com.hesham.pos.feature.receipts.ReceiptListRoute
-import com.hesham.pos.feature.receipts.ReceiptSuccessScreen
+import com.hesham.pos.feature.receipts.ReceiptSuccessRoute
 import com.hesham.pos.feature.reports.NewReportScreen
 import com.hesham.pos.feature.reports.NewReportViewModel
 import com.hesham.pos.feature.reports.OverviewRoute
@@ -42,7 +42,7 @@ import com.hesham.pos.feature.reports.ReportListRoute
 import com.hesham.pos.feature.reports.ReportsHubScreen
 import com.hesham.pos.feature.sales.CartScreen
 import com.hesham.pos.feature.sales.InvoiceDetailRoute
-import com.hesham.pos.feature.sales.InvoiceSuccessScreen
+import com.hesham.pos.feature.sales.InvoiceSuccessRoute
 import com.hesham.pos.feature.sales.ItemsScreen
 import com.hesham.pos.feature.sales.NewInvoiceViewModel
 import com.hesham.pos.feature.sales.PaymentScreen
@@ -85,7 +85,7 @@ fun AppNavHost(navController: NavHostController = rememberNavController()) {
         }
         composable<ReceiptSuccess> { entry ->
             val route: ReceiptSuccess = entry.toRoute()
-            ReceiptSuccessScreen(
+            ReceiptSuccessRoute(
                 receiptNumber = route.receiptNumber,
                 onDone = { navController.popBackStack(Home, inclusive = false) },
             )
@@ -283,7 +283,7 @@ fun AppNavHost(navController: NavHostController = rememberNavController()) {
             }
             composable<NewInvoiceSuccess> { entry ->
                 val route: NewInvoiceSuccess = entry.toRoute()
-                InvoiceSuccessScreen(
+                InvoiceSuccessRoute(
                     invoiceNumber = route.invoiceNumber,
                     onDone = { navController.popBackStack(Home, inclusive = false) },
                 )

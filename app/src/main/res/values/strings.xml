@@ -89,6 +89,7 @@
     <string name="action_done">تم</string>
     <string name="action_print">طباعة</string>
     <string name="action_send">إرسال</string>
+    <string name="print_saved_to_downloads">تم الحفظ في مجلد التنزيلات</string>
 
     <string name="low_stock_channel_name">تنبيهات المخزون المنخفض</string>
     <string name="low_stock_notification_title">تنبيه نقص المخزون</string>

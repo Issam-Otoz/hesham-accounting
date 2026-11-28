@@ -27,6 +27,8 @@ class ReceiptsRepository @Inject constructor(
 
     suspend fun getById(id: Long): ReceiptEntity? = receiptDao.getById(id)
 
+    suspend fun getByNumber(number: String): ReceiptEntity? = receiptDao.getByNumber(number)
+
     fun observeById(id: Long): Flow<ReceiptEntity?> = receiptDao.observeById(id)
 
     /** Assigns a number, records the receipt, and applies it to the customer's balance/lastVisit. */

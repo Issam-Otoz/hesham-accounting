@@ -19,8 +19,10 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
@@ -30,10 +32,16 @@ import com.hesham.pos.core.designsystem.components.ConfirmDialog
 import com.hesham.pos.core.designsystem.components.DataTable
 import com.hesham.pos.core.designsystem.components.PrimaryButton
 import com.hesham.pos.core.designsystem.components.TableColumn
+import com.hesham.pos.core.printing.PdfExporter
+import com.hesham.pos.core.printing.ShareSender
+import com.hesham.pos.core.printing.SystemPrinter
+import com.hesham.pos.core.printing.TablePrintRenderer
 import com.hesham.pos.core.ui.formatDate
 import com.hesham.pos.core.ui.formatUsd
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 
-private fun reportDetailTitle(type: ReportType): Int = when (type) {
+internal fun reportDetailTitle(type: ReportType): Int = when (type) {
     ReportType.SALES -> R.string.report_detail_sales
     ReportType.PROFIT -> R.string.report_detail_profit
     ReportType.INVENTORY -> R.string.report_detail_inventory
@@ -48,6 +56,8 @@ fun ReportDetailRoute(
 ) {
     val uiState by viewModel.uiState.collectAsState()
     var showDeleteConfirm by remember { mutableStateOf(false) }
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
 
     LaunchedEffect(uiState.deleted) {
         if (uiState.deleted) onBack()
@@ -140,12 +150,25 @@ fun ReportDetailRoute(
             ) {
                 PrimaryButton(
                     text = stringResource(R.string.action_send),
-                    onClick = { /* Phase 6 */ },
+                    onClick = {
+                        scope.launch(Dispatchers.Default) {
+                            val doc = buildReportPrintDocument(context, report, uiState)
+                            val bitmap = TablePrintRenderer.render(context, doc)
+                            val uri = PdfExporter.export(context, bitmap, report.number)
+                            ShareSender.share(context, uri)
+                        }
+                    },
                     modifier = Modifier.fillMaxWidth(),
                 )
                 PrimaryButton(
                     text = stringResource(R.string.action_print),
-                    onClick = { /* Phase 6 */ },
+                    onClick = {
+                        scope.launch(Dispatchers.Default) {
+                            val doc = buildReportPrintDocument(context, report, uiState)
+                            val bitmap = TablePrintRenderer.render(context, doc)
+                            SystemPrinter.print(context, report.number, bitmap)
+                        }
+                    },
                     modifier = Modifier.fillMaxWidth(),
                 )
                 PrimaryButton(

@@ -32,6 +32,8 @@ class SalesRepository @Inject constructor(
 
     suspend fun getById(id: Long): SalesInvoiceEntity? = salesInvoiceDao.getById(id)
 
+    suspend fun getByNumber(number: String): SalesInvoiceEntity? = salesInvoiceDao.getByNumber(number)
+
     suspend fun linesForInvoice(invoiceId: Long): List<SalesInvoiceLineEntity> = salesInvoiceDao.linesForInvoice(invoiceId)
 
     /**

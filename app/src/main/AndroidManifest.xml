@@ -3,6 +3,11 @@
 
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 
+    <!-- ESC/POS printing — designer note: "اختيار الطابعة سلكي او بلوتوث" (wired or Bluetooth printer). -->
+    <uses-permission android:name="android.permission.BLUETOOTH" android:maxSdkVersion="30" />
+    <uses-permission android:name="android.permission.BLUETOOTH_ADMIN" android:maxSdkVersion="30" />
+    <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />
+
     <application
         android:name=".HeshamApp"
         android:allowBackup="false"
@@ -32,5 +37,16 @@
                 android:name="autoStoreLocales"
                 android:value="true" />
         </service>
+
+        <!-- Exposes generated print/share PDFs (cache/files dir) to the Print and Share sheets. -->
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="com.hesham.pos.fileprovider"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/file_paths" />
+        </provider>
     </application>
 </manifest>

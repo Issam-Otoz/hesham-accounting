@@ -31,6 +31,9 @@ interface SalesInvoiceDao {
     @Query("SELECT * FROM sales_invoices WHERE id = :id")
     suspend fun getById(id: Long): SalesInvoiceEntity?
 
+    @Query("SELECT * FROM sales_invoices WHERE number = :number")
+    suspend fun getByNumber(number: String): SalesInvoiceEntity?
+
     @Query("SELECT * FROM sales_invoice_lines WHERE invoiceId = :invoiceId")
     suspend fun linesForInvoice(invoiceId: Long): List<SalesInvoiceLineEntity>
 

@@ -12,17 +12,67 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import com.hesham.pos.R
 import com.hesham.pos.core.designsystem.components.PrimaryButton
 import com.hesham.pos.core.designsystem.theme.BalanceCredit
+import com.hesham.pos.core.printing.PdfExporter
+import com.hesham.pos.core.printing.ReceiptPrintRenderer
+import com.hesham.pos.core.printing.ShareSender
+import com.hesham.pos.core.printing.SystemPrinter
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+
+@Composable
+fun InvoiceSuccessRoute(
+    invoiceNumber: String,
+    onDone: () -> Unit,
+    viewModel: InvoiceSuccessViewModel = hiltViewModel(),
+) {
+    val uiState by viewModel.uiState.collectAsState()
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+
+    InvoiceSuccessScreen(
+        invoiceNumber = invoiceNumber,
+        onPrint = {
+            val invoice = uiState.invoice
+            if (invoice != null) {
+                scope.launch(Dispatchers.Default) {
+                    val doc = buildInvoicePrintDocument(context, invoice, uiState.customerName, uiState.lines, uiState.items)
+                    val bitmap = ReceiptPrintRenderer.render(context, doc)
+                    SystemPrinter.print(context, invoice.number, bitmap)
+                }
+            }
+        },
+        onSend = {
+            val invoice = uiState.invoice
+            if (invoice != null) {
+                scope.launch(Dispatchers.Default) {
+                    val doc = buildInvoicePrintDocument(context, invoice, uiState.customerName, uiState.lines, uiState.items)
+                    val bitmap = ReceiptPrintRenderer.render(context, doc)
+                    val uri = PdfExporter.export(context, bitmap, invoice.number)
+                    ShareSender.share(context, uri)
+                }
+            }
+        },
+        onDone = onDone,
+    )
+}
 
 @Composable
 fun InvoiceSuccessScreen(
     invoiceNumber: String,
+    onPrint: () -> Unit = {},
+    onSend: () -> Unit = {},
     onDone: () -> Unit,
 ) {
     Scaffold { padding ->
@@ -57,12 +107,12 @@ fun InvoiceSuccessScreen(
             ) {
                 PrimaryButton(
                     text = stringResource(R.string.action_print),
-                    onClick = { /* Phase 6: printing */ },
+                    onClick = onPrint,
                     modifier = Modifier.fillMaxWidth(),
                 )
                 PrimaryButton(
                     text = stringResource(R.string.action_send),
-                    onClick = { /* Phase 6: WhatsApp share */ },
+                    onClick = onSend,
                     modifier = Modifier.fillMaxWidth(),
                 )
                 PrimaryButton(

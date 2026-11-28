@@ -21,16 +21,24 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import com.hesham.pos.R
 import com.hesham.pos.core.designsystem.components.ConfirmDialog
 import com.hesham.pos.core.designsystem.components.PrimaryButton
+import com.hesham.pos.core.printing.PdfExporter
+import com.hesham.pos.core.printing.ReceiptPrintRenderer
+import com.hesham.pos.core.printing.ShareSender
+import com.hesham.pos.core.printing.SystemPrinter
 import com.hesham.pos.core.ui.formatDate
 import com.hesham.pos.core.ui.formatUsd
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 
 /** Receipt detail — Figma node 1:636. Fields and تعديل/حذف/طباعة/إرسال buttons read directly from the file. */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -42,6 +50,8 @@ fun ReceiptDetailRoute(
 ) {
     val uiState by viewModel.uiState.collectAsState()
     var showDeleteConfirm by remember { mutableStateOf(false) }
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
 
     LaunchedEffect(uiState.deleted) {
         if (uiState.deleted) onBack()
@@ -85,12 +95,25 @@ fun ReceiptDetailRoute(
             ) {
                 PrimaryButton(
                     text = stringResource(R.string.action_send),
-                    onClick = { /* Phase 6 */ },
+                    onClick = {
+                        scope.launch(Dispatchers.Default) {
+                            val doc = buildReceiptPrintDocument(context, receipt, uiState.customer?.name.orEmpty())
+                            val bitmap = ReceiptPrintRenderer.render(context, doc)
+                            val uri = PdfExporter.export(context, bitmap, receipt.number)
+                            ShareSender.share(context, uri)
+                        }
+                    },
                     modifier = Modifier.fillMaxWidth(),
                 )
                 PrimaryButton(
                     text = stringResource(R.string.action_print),
-                    onClick = { /* Phase 6 */ },
+                    onClick = {
+                        scope.launch(Dispatchers.Default) {
+                            val doc = buildReceiptPrintDocument(context, receipt, uiState.customer?.name.orEmpty())
+                            val bitmap = ReceiptPrintRenderer.render(context, doc)
+                            SystemPrinter.print(context, receipt.number, bitmap)
+                        }
+                    },
                     modifier = Modifier.fillMaxWidth(),
                 )
                 PrimaryButton(
