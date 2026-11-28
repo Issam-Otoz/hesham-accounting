@@ -4,7 +4,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
-import androidx.compose.ui.res.stringResource
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavBackStackEntry
@@ -14,7 +13,6 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.navigation
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
-import com.hesham.pos.R
 import com.hesham.pos.core.domain.Money
 import com.hesham.pos.feature.customers.CustomerCardRoute
 import com.hesham.pos.feature.customers.CustomerEditRoute
@@ -27,7 +25,6 @@ import com.hesham.pos.feature.inventory.ItemCardRoute
 import com.hesham.pos.feature.inventory.ItemEditRoute
 import com.hesham.pos.feature.inventory.ItemListRoute
 import com.hesham.pos.feature.inventory.ItemMovementRoute
-import com.hesham.pos.feature.placeholder.PlaceholderScreen
 import com.hesham.pos.feature.purchases.NewPurchaseScreen
 import com.hesham.pos.feature.purchases.NewPurchaseViewModel
 import com.hesham.pos.feature.purchases.PurchaseListRoute
@@ -37,6 +34,12 @@ import com.hesham.pos.feature.receipts.ReceiptDetailRoute
 import com.hesham.pos.feature.receipts.ReceiptEditRoute
 import com.hesham.pos.feature.receipts.ReceiptListRoute
 import com.hesham.pos.feature.receipts.ReceiptSuccessScreen
+import com.hesham.pos.feature.reports.NewReportScreen
+import com.hesham.pos.feature.reports.NewReportViewModel
+import com.hesham.pos.feature.reports.OverviewRoute
+import com.hesham.pos.feature.reports.ReportDetailRoute
+import com.hesham.pos.feature.reports.ReportListRoute
+import com.hesham.pos.feature.reports.ReportsHubScreen
 import com.hesham.pos.feature.sales.CartScreen
 import com.hesham.pos.feature.sales.InvoiceDetailRoute
 import com.hesham.pos.feature.sales.InvoiceSuccessScreen
@@ -123,7 +126,44 @@ fun AppNavHost(navController: NavHostController = rememberNavController()) {
                 if (uiState.createdPurchaseNumber != null) back()
             }
         }
-        composable<Reports> { PlaceholderScreen(stringResource(R.string.home_reports), back) }
+        composable<Reports> {
+            ReportsHubScreen(
+                onBack = back,
+                onOverview = { navController.navigate(ReportOverview) },
+                onReportType = { type -> navController.navigate(ReportList(type)) },
+            )
+        }
+        composable<ReportOverview> { OverviewRoute(onBack = back) }
+        composable<ReportList> {
+            ReportListRoute(
+                onBack = back,
+                onReportClick = { id -> navController.navigate(ReportDetail(id)) },
+                onNewReport = { type -> navController.navigate(NewReport(type)) },
+            )
+        }
+        composable<NewReport> {
+            val viewModel: NewReportViewModel = hiltViewModel()
+            val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+            NewReportScreen(
+                uiState = uiState,
+                onBack = back,
+                onSelectCustomer = viewModel::selectCustomer,
+                onSelectItem = viewModel::selectItem,
+                onSelectCategory = viewModel::selectCategory,
+                onStartDateChange = viewModel::onStartDateChange,
+                onEndDateChange = viewModel::onEndDateChange,
+                onDone = { viewModel.confirmReport() },
+            )
+            val createdId = uiState.createdReportId
+            if (createdId != null) {
+                LaunchedEffect(createdId) {
+                    navController.navigate(ReportDetail(createdId)) {
+                        popUpTo<ReportList> { inclusive = false }
+                    }
+                }
+            }
+        }
+        composable<ReportDetail> { ReportDetailRoute(onBack = back) }
         composable<Settings> { SettingsScreen(onBack = back) }
 
         composable<Customers> {

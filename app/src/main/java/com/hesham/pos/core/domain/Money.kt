@@ -25,6 +25,6 @@ value class Money(val amount: BigDecimal) : Comparable<Money> {
         private const val DIVISION_SCALE = 6
         val ZERO = Money(BigDecimal.ZERO)
 
-        fun of(value: String): Money = Money(BigDecimal(value))
+        fun of(value: String): Money = Money(BigDecimal(value.trim().ifBlank { "0" }))
     }
 }

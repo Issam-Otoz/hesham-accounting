@@ -188,4 +188,22 @@
     <string name="purchase_item_not_found">Item not found</string>
     <string name="purchase_price_hint">Enter the price</string>
     <string name="purchase_qty_hint">Enter the quantity</string>
+
+    <string name="reports_overview">Overview</string>
+    <string name="reports_sales">Sales Reports</string>
+    <string name="reports_profit">Profit Reports</string>
+    <string name="reports_inventory">Inventory Reports</string>
+    <string name="reports_debt">Debt Reports</string>
+    <string name="report_new_title">New Report</string>
+    <string name="report_filter_all">All</string>
+    <string name="report_start_date">Start Date</string>
+    <string name="report_end_date">End Date</string>
+    <string name="report_column_number">Report #</string>
+    <string name="report_column_result_count">Result Count</string>
+    <string name="report_detail_sales">Sales Report</string>
+    <string name="report_detail_profit">Profit Report</string>
+    <string name="report_detail_inventory">Inventory Report</string>
+    <string name="report_detail_debt">Debt Report</string>
+    <string name="report_column_profit">Profit</string>
+    <string name="report_column_debt">Debt</string>
 </resources>

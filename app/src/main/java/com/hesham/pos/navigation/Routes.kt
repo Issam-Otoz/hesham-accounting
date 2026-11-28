@@ -1,5 +1,6 @@
 package com.hesham.pos.navigation
 
+import com.hesham.pos.core.database.entities.ReportType
 import kotlinx.serialization.Serializable
 
 sealed interface Route
@@ -13,6 +14,10 @@ sealed interface Route
 @Serializable data object PurchaseInvoices : Route
 @Serializable data object NewPurchase : Route
 @Serializable data object Reports : Route
+@Serializable data object ReportOverview : Route
+@Serializable data class ReportList(val type: ReportType) : Route
+@Serializable data class NewReport(val type: ReportType) : Route
+@Serializable data class ReportDetail(val reportId: Long) : Route
 @Serializable data object Settings : Route
 
 @Serializable data object Customers : Route

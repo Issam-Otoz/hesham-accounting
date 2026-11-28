@@ -4,7 +4,9 @@ import androidx.room.Entity
 import androidx.room.Index
 import androidx.room.PrimaryKey
 import java.time.Instant
+import kotlinx.serialization.Serializable
 
+@Serializable
 enum class ReportType { SALES, PROFIT, INVENTORY, DEBT }
 
 /** Number format "RE{YY}-{MM}{NNNN}". filtersJson holds the saved filter inputs for re-display. */

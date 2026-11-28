@@ -34,6 +34,9 @@ interface SalesInvoiceDao {
     @Query("SELECT * FROM sales_invoice_lines WHERE invoiceId = :invoiceId")
     suspend fun linesForInvoice(invoiceId: Long): List<SalesInvoiceLineEntity>
 
+    @Query("SELECT * FROM sales_invoice_lines")
+    fun observeAllLines(): Flow<List<SalesInvoiceLineEntity>>
+
     @Query("SELECT * FROM sales_invoices ORDER BY date DESC")
     fun observeAll(): Flow<List<SalesInvoiceEntity>>
 

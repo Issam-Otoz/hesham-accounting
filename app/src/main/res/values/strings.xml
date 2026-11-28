@@ -189,4 +189,22 @@
     <string name="purchase_item_not_found">لم يتم العثور على القطعة</string>
     <string name="purchase_price_hint">ادخل السعر</string>
     <string name="purchase_qty_hint">ادخل العدد</string>
+
+    <string name="reports_overview">نظرة عامة</string>
+    <string name="reports_sales">تقارير المبيعات</string>
+    <string name="reports_profit">تقارير الأرباح</string>
+    <string name="reports_inventory">تقارير المخزون</string>
+    <string name="reports_debt">تقارير الديون</string>
+    <string name="report_new_title">تقرير جديد</string>
+    <string name="report_filter_all">غير محدد</string>
+    <string name="report_start_date">تاريخ البداية</string>
+    <string name="report_end_date">تاريخ النهاية</string>
+    <string name="report_column_number">رقم التقرير</string>
+    <string name="report_column_result_count">عدد النتائج</string>
+    <string name="report_detail_sales">تقرير مبيعات</string>
+    <string name="report_detail_profit">تقرير أرباح</string>
+    <string name="report_detail_inventory">تقرير مخزون</string>
+    <string name="report_detail_debt">تقرير ديون</string>
+    <string name="report_column_profit">الربح</string>
+    <string name="report_column_debt">الدين</string>
 </resources>
