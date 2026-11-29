@@ -34,9 +34,10 @@ import com.hesham.pos.R
 import com.hesham.pos.core.designsystem.components.ConfirmDialog
 import com.hesham.pos.core.designsystem.components.PrimaryButton
 import com.hesham.pos.core.printing.PdfExporter
+import com.hesham.pos.core.printing.PrintSettingsViewModel
 import com.hesham.pos.core.printing.ReceiptPrintRenderer
 import com.hesham.pos.core.printing.ShareSender
-import com.hesham.pos.core.printing.SystemPrinter
+import com.hesham.pos.core.printing.dispatchPrint
 import com.hesham.pos.core.ui.formatDate
 import com.hesham.pos.core.ui.formatUsd
 import kotlinx.coroutines.Dispatchers
@@ -47,8 +48,10 @@ import kotlinx.coroutines.launch
 fun InvoiceDetailRoute(
     onBack: () -> Unit,
     viewModel: InvoiceDetailViewModel = hiltViewModel(),
+    printSettingsViewModel: PrintSettingsViewModel = hiltViewModel(),
 ) {
     val uiState by viewModel.uiState.collectAsState()
+    val printSettings by printSettingsViewModel.uiState.collectAsState()
     var showDeleteConfirm by remember { mutableStateOf(false) }
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -116,6 +119,8 @@ fun InvoiceDetailRoute(
                 PrimaryButton(
                     text = stringResource(R.string.action_send),
                     onClick = {
+                        // Designer note: "send always as invoice format via WhatsApp" — unlike
+                        // طباعة, إرسال ignores the فاتورة/ايصال toggle and always includes items.
                         scope.launch(Dispatchers.Default) {
                             val doc = buildInvoicePrintDocument(context, invoice, uiState.customer?.name.orEmpty(), uiState.lines, uiState.items)
                             val bitmap = ReceiptPrintRenderer.render(context, doc)
@@ -129,9 +134,12 @@ fun InvoiceDetailRoute(
                     text = stringResource(R.string.action_print),
                     onClick = {
                         scope.launch(Dispatchers.Default) {
-                            val doc = buildInvoicePrintDocument(context, invoice, uiState.customer?.name.orEmpty(), uiState.lines, uiState.items)
+                            val doc = buildInvoicePrintDocument(
+                                context, invoice, uiState.customer?.name.orEmpty(), uiState.lines, uiState.items,
+                                includeItems = printSettings.printAsInvoiceFormat,
+                            )
                             val bitmap = ReceiptPrintRenderer.render(context, doc)
-                            SystemPrinter.print(context, invoice.number, bitmap)
+                            dispatchPrint(context, printSettings, invoice.number, bitmap)
                         }
                     },
                     modifier = Modifier.fillMaxWidth(),

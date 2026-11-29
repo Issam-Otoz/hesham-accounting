@@ -130,7 +130,7 @@ Each phase ends in a **buildable, runnable app** on the emulator/Tab A11 and a c
 | **4** | **Receipts + Purchases** — ✅ *done, see §7d* | New receipt (USD + rate → SYP), table, detail, edit. New purchase (code → item autofill, qty, cost → updates stock + avg cost), table. | 2 |
 | **5** | **Reports** — ✅ *done, see §7e* | Hub, overview (date range), sales / profit / inventory / debt: new (filters), saved list, detail. | 3, 4 |
 | **6** | **Printing + sharing** — ✅ *done, see §7f* | Invoice & receipt print templates, ESC/POS (Bluetooth + USB) + system print, PDF render, WhatsApp share. Print/send buttons live on all detail + success screens. | 3, 4 |
-| **7** | **Settings + release** | Printer config UI, PIN change, language switch, backup export/import, clear-all (PIN), app icon, signing config, tablet QA pass on Tab A11, release APK. | 6 |
+| **7** | **Settings + release** — ✅ *done, see §7g* | Printer config UI, PIN change, language switch, backup export/import, clear-all (PIN), app icon, signing config, tablet QA pass on Tab A11, release APK. | 6 |
 
 Suggested order: 0 → 1 → 2 → 3 → 4 → 5 → 6 → 7. Phases 4 and 5 can run while 3 is being polished.
 
@@ -139,10 +139,11 @@ Suggested order: 0 → 1 → 2 → 3 → 4 → 5 → 6 → 7. Phases 4 and 5 can
 ## 5. Decisions still needed (don't block Phase 0)
 
 1. **App id / package**: proposal `com.hesham.pos`, app name "Hesham" — confirm or give the real brand.
-2. **Printer hardware**: thermal receipt printer (58/80 mm, ESC/POS over Bluetooth/USB) vs. regular office printer — Phase 6 implemented and tested the system-print/PDF/share path on-device (works for either kind of printer via Android's print framework) and wrote the raw ESC/POS engine for thermal printers that don't register as a print service, but that raw path has no physical printer to pair with and verify against; tell me which one you actually own so Phase 7's printer-selection UI is built against and tested with the real thing.
-3. ~~Sync~~ — decided: "sync" = export/import of the local data file. No external program.
-4. ~~Arabic only~~ — decided: Arabic + English, default Arabic, switchable in Settings.
-5. **Single user** (one device, one PIN) — assumed yes.
+2. ~~Printer hardware~~ — decided (Phase 7): keep supporting both generically, no specific hardware to target yet. Settings lets the user enable/disable raw printing and pick a paired Bluetooth or attached USB device by name; when disabled (or no printer selected), طباعة falls back to Android's system print dialog (works with either printer kind). The raw ESC/POS path is still only reasoned-through/unit-tested, not hardware-verified — see §7f and §7g.
+3. ~~Release signing~~ — decided (Phase 7): debug signing for now, no dedicated release keystore yet. `release` build type has `signingConfig = signingConfigs.getByName("debug")`.
+4. ~~Sync~~ — decided: "sync" = export/import of the local data file. No external program.
+5. ~~Arabic only~~ — decided: Arabic + English, default Arabic, switchable in Settings.
+6. **Single user** (one device, one PIN) — assumed yes.
 
 ---
 
@@ -312,6 +313,36 @@ New permissions: `BLUETOOTH_CONNECT` (API 31+) and legacy `BLUETOOTH`/`BLUETOOTH
 
 All 30 unit (27 + 3 new `EscPosCommandsTest`) + 16 instrumented (12 + 4 new: `EscPosRasterTest`, `ReceiptPrintRendererTest`) tests pass on both devices.
 
+## 7g. HANDOFF — Phase 7 (Settings + release), as of 2026-11-30
+
+**Figma gave only the default state.** Node `1:1561` (§9's Settings screen) renders one static state; three sibling nodes supply the variants that actually determine behavior: `11:826` (printer-picker dropdown expanded), `11:949` (printer toggle OFF), `11:1230` (format toggle showing "ايصال"/OFF instead of "فاتورة"/ON). All three were pulled via `get_design_context` before writing any Settings code, since the default-state screenshot alone doesn't show what toggling does.
+
+**Judgment call — فاتورة/ايصال is one toggle whose label and icon flip, not two separate toggles.** Figma has a `1:1570`/`11:1319` label node and a `11:1205`/`11:1301` toggle-asset node that could have been read as two independent controls. The `11:1230` screenshot variant settles it: when the toggle is OFF, the *same* label slot shows "ايصال" with a receipt icon instead of "فاتورة" with an invoice icon — one boolean (`printAsInvoiceFormat`) driving both. Read as: ON = full invoice print with item line details, OFF = an abbreviated receipt-style summary. This reuses Phase 6's `ReceiptPrintDocument`/`buildInvoicePrintDocument` unchanged — it already renders correctly with an empty `items` list, so no new print template was needed; `includeItems: Boolean = true` was added to `buildInvoicePrintDocument` and wired to this flag.
+
+**That same toggle does not apply to إرسال (Send).** docs/PLAN.md's own §1 table already says "print as invoice *or* receipt format (per Settings); send always as invoice format via WhatsApp" — طباعة respects `printAsInvoiceFormat`, إرسال always sends the full/invoice format regardless of the Settings toggle. This was briefly implemented wrong (toggle applied to both send and print) and self-corrected before committing; `InvoiceDetailScreen.kt`'s send handler has a comment calling this out since it's the one place the two buttons' behavior deliberately diverges.
+
+**Judgment call — backup is a raw SQLite file copy, not a JSON dump.** The plan's original wording implied serializing every table to JSON. Built `BackupManager` instead: export does `PRAGMA wal_checkpoint(FULL)` then copies `hesham.db` straight to a SAF-picked `Uri`; import closes the live Room connection, overwrites the file, deletes stale `-wal`/`-shm` siblings, then forces a full process restart (relaunch intent + `Runtime.getRuntime().exit(0)`) so a fresh Room connection opens the just-imported file cleanly. This is simpler and fully lossless — Room's `Money`/`Instant`/enum `TypeConverters` are already handled transparently, and there's no parallel DTO layer to keep in sync with future schema changes. "Sync" in the designer notes was already decided (§5) to mean export/import of this one file with no external program, so this backup file *is* that mechanism — no separate "مزامنة" button is shown, since one would have nothing to do.
+
+**Bug found and fixed — the WAL checkpoint silently never ran.** `export()`'s first cut called `database.openHelper.writableDatabase.query("PRAGMA wal_checkpoint(FULL)", emptyArray()).close()`. Android's `Cursor` is lazily executed — the underlying statement only actually runs once the cursor is read (`moveToFirst()`/iterated), and `.close()` alone never triggers that. Caught on-device, not by reading the code: exported a real backup, pulled it, and `file`/`sqlite3` showed a 4096-byte, zero-table database (`schema 0`) while the live app's `-wal` file held 144 KB of real data untouched. Fixed by changing the call to `.use { it.moveToFirst() }`, forcing the checkpoint to actually execute before the file copy; re-verified by exporting again and confirming the pulled file was 131 KB with all expected tables (`sqlite3`/Python `sqlite_master` listing matched Room's schema) before import/restart was tested.
+
+**PIN gate wired for the first time — `PinManager` existed since Phase 1 but nothing called it until now.** `AppNavHost`'s Home composable's `onNavigate` now shows a `PinGateDialog` before navigating to any of {PurchaseInvoices, Inventory, Customers, Reports, Settings}, but only `if (pinManager.isPinSet())` — this resolves the chicken-and-egg problem where Settings (where the PIN is first created) would otherwise be unreachable before any PIN exists. Verified on-device end-to-end: Settings reachable with no PIN set → set a PIN → Settings and Customers both now show the gate → wrong PIN shows "كلمة المرور غير صحيحة" and stays on the dialog → correct PIN navigates through. The same PIN also correctly re-gates after a full `clearAllTables()` (see below), since `PinManager` stores only a salted SHA-256 hash in a separate `SharedPreferences` file, not a Room table.
+
+**"Clear all data" wipes business tables only, not the PIN or app Settings.** `SettingsViewModel.confirmClearAll()` calls `AppDatabase.clearAllTables()` after a PIN check (same wrong/correct-password UX as the PIN-change form); the PIN hash and DataStore-backed printer/format settings are treated as account-level config, not "data," and are deliberately left untouched — confirmed on-device: after clearing, the Customers table is empty but Settings still requires the same PIN to re-enter.
+
+**Shared print-routing layer, reused by all 5 existing print/send call sites.** `PrintSettingsViewModel` exposes a small `PrintSettingsUiState` (`printerEnabled`, `selectedPrinter`, `printAsInvoiceFormat`, plus a derived `useRawPrinter`); `PrintDispatch.dispatchPrint()` routes to `EscPosPrintDispatcher` (Phase 6's Bluetooth/USB engines) when a printer is enabled and selected, otherwise falls through to Phase 6's unchanged `SystemPrinter.print`. A raw-printer failure (`IOException`) shows a toast (`print_raw_failed`) with **no automatic fallback to system print** — a deliberate choice: the user explicitly picked a specific printer, so a failure should be visible and reported, not silently masked by printing somewhere else. `InvoiceDetailScreen`, `ReceiptDetailScreen`, `ReportDetailScreen`, `InvoiceSuccessScreen`, `ReceiptSuccessScreen` were all updated to go through this one function instead of calling `SystemPrinter` directly.
+
+**Printer picker: permission-gated, verified against the emulator's real empty state, not a mock.** `PrinterDiscovery.listCandidates()` combines bonded Bluetooth devices + attached USB devices (catches `SecurityException` gracefully). On API 31+, opening the picker first requests `BLUETOOTH_CONNECT` via `rememberLauncherForActivityResult` if not already granted — verified on-device: tapping the picker field with the permission ungranted shows the real system "Allow Hesham to find, connect to, and determine the relative position of nearby devices?" dialog; tapping Allow then opens the picker, which correctly shows "لا توجد طابعات متاحة (بلوتوث مقترن أو USB متصل)" since the emulator has no paired/attached devices — the empty state renders without crashing rather than being left as an unverified branch.
+
+**Scope note — ESC/POS raw printing itself is still not hardware-verified, same limitation as §7f.** Phase 7 only added the *selection* UI (`PrinterDiscovery`, the picker dialog, `EscPosPrintDispatcher` wiring Phase 6's existing Bluetooth/USB classes to it); there is still no physical thermal printer in this environment, so the end-to-end "bytes reach a real printer" path remains reasoned-through/unit-tested but unexercised, as explicitly scoped by the user's decision to keep supporting both printer kinds generically without a specific device to target yet.
+
+**Release build: debug signing, per explicit user decision — no new keystore.** `app/build.gradle.kts`'s `release` build type now has `signingConfig = signingConfigs.getByName("debug")`. `./gradlew :app:assembleRelease` succeeds and the resulting APK was installed and launched on the tablet emulator directly (not just built) to confirm a release — not just debug — build actually runs.
+
+**Tablet QA pass:** re-verified on the tablet emulator across this phase's own surface (PIN gate set/wrong/correct on multiple destinations, printer toggle + format toggle persistence across navigation, printer-picker permission + empty state, export with the WAL-checkpoint fix, import + forced restart, clear-all-data wrong/correct password, language switch section unchanged from Phase 0). **Phone spot-check was inconclusive** — the phone emulator (`Pixel_8_*`) hit repeated host-level ANRs (`Process system`, `Digital Wellbeing`) unrelated to `com.hesham.pos` itself, almost certainly from running two emulators simultaneously on this machine; the Home screen was confirmed rendering correctly underneath those dialogs in phone-adaptive layout before the check was abandoned rather than fighting emulator resource contention further.
+
+Language switch section (AR/EN `FilterChip`s via `LocaleManager`) is the exact Phase 0 implementation carried forward verbatim into the new comprehensive Settings screen — docs/PLAN.md's Settings module spec lists it as part of this one screen, and no Figma node pulled this session showed a language section to reconcile against, so the working Phase 0 behavior was preserved as-is rather than redesigned.
+
+`./gradlew :app:compileDebugKotlin` and the full unit test suite (`:app:testDebugUnitTest`) both pass clean.
+
 ## 8. How to build & run
 
 ```bash
@@ -368,7 +399,7 @@ Pull any screen with the Figma MCP (`get_design_context` — load the `figma-des
 | `1:1213` / `1:1194` / `1:1264` | Profit reports: table / new / detail | reports ✅ implemented |
 | `1:1324` / `1:1375` / `1:1401` | Inventory reports: table / new / detail | reports ✅ implemented |
 | `1:1462` / `1:1501` | Debt reports: table / detail | reports ✅ implemented (no new-report filter form — direct creation, per the file) |
-| `1:1561`, `11:826`, `11:949`, `11:1230` | الإعدادات — Settings (printer, PIN, backup, wipe; variants) | settings |
+| `1:1561`, `11:826`, `11:949`, `11:1230` | الإعدادات — Settings (printer, PIN, backup, wipe; variants) | settings ✅ implemented — see §7g |
 | `1:534`, `3:156` | lucide/chevron-left (back icon) | designsystem |
 | `1:176`, `1:180`–`1:196` | List / Plus / Minus icons | designsystem |
 

@@ -20,6 +20,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -75,6 +77,7 @@ fun AppTextField(
     enabled: Boolean = true,
     numeric: Boolean = false,
     singleLine: Boolean = true,
+    password: Boolean = false,
 ) {
     OutlinedTextField(
         value = value,
@@ -83,8 +86,9 @@ fun AppTextField(
         enabled = enabled,
         singleLine = singleLine,
         shape = FieldShape,
+        visualTransformation = if (password) PasswordVisualTransformation() else VisualTransformation.None,
         keyboardOptions = KeyboardOptions(
-            keyboardType = if (numeric) KeyboardType.Number else KeyboardType.Text,
+            keyboardType = if (password) KeyboardType.NumberPassword else if (numeric) KeyboardType.Number else KeyboardType.Text,
         ),
         colors = OutlinedTextFieldDefaults.colors(
             unfocusedBorderColor = FieldBorder,

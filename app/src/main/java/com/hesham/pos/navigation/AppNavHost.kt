@@ -3,7 +3,9 @@ package com.hesham.pos.navigation
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavBackStackEntry
@@ -18,6 +20,8 @@ import com.hesham.pos.feature.customers.CustomerCardRoute
 import com.hesham.pos.feature.customers.CustomerEditRoute
 import com.hesham.pos.feature.customers.CustomerListRoute
 import com.hesham.pos.feature.customers.CustomerStatementRoute
+import com.hesham.pos.core.designsystem.components.PinGateDialog
+import com.hesham.pos.core.security.PinGateViewModel
 import com.hesham.pos.feature.home.HomeDestination
 import com.hesham.pos.feature.home.HomeScreen
 import com.hesham.pos.feature.inventory.CategoryEditRoute
@@ -48,7 +52,7 @@ import com.hesham.pos.feature.sales.NewInvoiceViewModel
 import com.hesham.pos.feature.sales.PaymentScreen
 import com.hesham.pos.feature.sales.PickCustomerScreen
 import com.hesham.pos.feature.sales.SalesInvoiceListRoute
-import com.hesham.pos.feature.settings.SettingsScreen
+import com.hesham.pos.feature.settings.SettingsRoute
 
 @Composable
 fun AppNavHost(navController: NavHostController = rememberNavController()) {
@@ -56,10 +60,30 @@ fun AppNavHost(navController: NavHostController = rememberNavController()) {
 
     NavHost(navController = navController, startDestination = Home) {
         composable<Home> {
+            val pinGateViewModel: PinGateViewModel = hiltViewModel()
+            var pendingDestination by remember { mutableStateOf<HomeDestination?>(null) }
+
             HomeScreen(
-                onNavigate = { destination -> navController.navigate(destination.toRoute()) },
+                onNavigate = { destination ->
+                    if (destination in PIN_PROTECTED_DESTINATIONS && pinGateViewModel.isPinSet()) {
+                        pendingDestination = destination
+                    } else {
+                        navController.navigate(destination.toRoute())
+                    }
+                },
                 onNotificationsClick = { /* bell icon has no dedicated screen in the design */ },
             )
+
+            pendingDestination?.let { destination ->
+                PinGateDialog(
+                    onVerify = pinGateViewModel::verifyPin,
+                    onSuccess = {
+                        navController.navigate(destination.toRoute())
+                        pendingDestination = null
+                    },
+                    onDismiss = { pendingDestination = null },
+                )
+            }
         }
         composable<NewReceipt> {
             val viewModel: NewReceiptViewModel = hiltViewModel()
@@ -164,7 +188,7 @@ fun AppNavHost(navController: NavHostController = rememberNavController()) {
             }
         }
         composable<ReportDetail> { ReportDetailRoute(onBack = back) }
-        composable<Settings> { SettingsScreen(onBack = back) }
+        composable<Settings> { SettingsRoute(onBack = back) }
 
         composable<Customers> {
             CustomerListRoute(
@@ -297,6 +321,15 @@ private fun NavBackStackEntry.sharedNewInvoiceViewModel(navController: NavHostCo
     val parentEntry = remember(this) { navController.getBackStackEntry(NewInvoiceGraph) }
     return hiltViewModel(parentEntry)
 }
+
+/** Home module designer note: these five destinations are PIN-protected once an admin PIN is set. */
+private val PIN_PROTECTED_DESTINATIONS = setOf(
+    HomeDestination.PurchaseInvoices,
+    HomeDestination.Inventory,
+    HomeDestination.Customers,
+    HomeDestination.Reports,
+    HomeDestination.Settings,
+)
 
 private fun HomeDestination.toRoute(): Route = when (this) {
     HomeDestination.NewInvoice -> NewInvoiceGraph

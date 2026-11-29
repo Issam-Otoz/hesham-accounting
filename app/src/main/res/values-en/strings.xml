@@ -23,6 +23,9 @@
     <string name="action_edit">Edit</string>
     <string name="action_delete">Delete</string>
     <string name="action_cancel">Cancel</string>
+    <string name="action_confirm">Confirm</string>
+    <string name="pin_gate_title">Admin password</string>
+    <string name="pin_gate_error">Incorrect password</string>
     <string name="action_add">Add</string>
     <string name="search_hint">Search</string>
     <string name="confirm_delete_title">Confirm delete</string>
@@ -89,6 +92,7 @@
     <string name="action_print">Print</string>
     <string name="action_send">Send</string>
     <string name="print_saved_to_downloads">Saved to Downloads</string>
+    <string name="print_raw_failed">Could not print to the selected printer</string>
 
     <string name="low_stock_channel_name">Low Stock Alerts</string>
     <string name="low_stock_notification_title">Low Stock Alert</string>
@@ -207,4 +211,25 @@
     <string name="report_detail_debt">Debt Report</string>
     <string name="report_column_profit">Profit</string>
     <string name="report_column_debt">Debt</string>
+
+    <string name="settings_printer">Printer</string>
+    <string name="settings_print_format_invoice">Invoice</string>
+    <string name="settings_print_format_receipt">Receipt</string>
+    <string name="settings_select_printer_placeholder">No printer selected</string>
+    <string name="settings_choose_printer_title">Choose a printer</string>
+    <string name="settings_no_printers_found">No printers found (paired Bluetooth or attached USB)</string>
+    <string name="settings_admin_password">Admin Password</string>
+    <string name="settings_old_password">Old Password</string>
+    <string name="settings_new_password">New Password</string>
+    <string name="settings_password_set">New password has been set</string>
+    <string name="action_set">Set</string>
+    <string name="settings_export">Export</string>
+    <string name="settings_import">Import</string>
+    <string name="settings_export_success">Backup exported successfully</string>
+    <string name="settings_export_failed">Could not export the backup</string>
+    <string name="settings_import_failed">Could not import the backup</string>
+    <string name="settings_clear_all_data">Clear All Data</string>
+    <string name="settings_enter_password">Enter password</string>
+    <string name="action_clear">Clear</string>
+    <string name="settings_data_cleared">All data has been cleared</string>
 </resources>

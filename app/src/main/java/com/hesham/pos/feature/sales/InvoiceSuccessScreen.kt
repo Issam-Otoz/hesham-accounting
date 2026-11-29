@@ -25,9 +25,10 @@ import com.hesham.pos.R
 import com.hesham.pos.core.designsystem.components.PrimaryButton
 import com.hesham.pos.core.designsystem.theme.BalanceCredit
 import com.hesham.pos.core.printing.PdfExporter
+import com.hesham.pos.core.printing.PrintSettingsViewModel
 import com.hesham.pos.core.printing.ReceiptPrintRenderer
 import com.hesham.pos.core.printing.ShareSender
-import com.hesham.pos.core.printing.SystemPrinter
+import com.hesham.pos.core.printing.dispatchPrint
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 
@@ -36,8 +37,10 @@ fun InvoiceSuccessRoute(
     invoiceNumber: String,
     onDone: () -> Unit,
     viewModel: InvoiceSuccessViewModel = hiltViewModel(),
+    printSettingsViewModel: PrintSettingsViewModel = hiltViewModel(),
 ) {
     val uiState by viewModel.uiState.collectAsState()
+    val printSettings by printSettingsViewModel.uiState.collectAsState()
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
 
@@ -47,9 +50,12 @@ fun InvoiceSuccessRoute(
             val invoice = uiState.invoice
             if (invoice != null) {
                 scope.launch(Dispatchers.Default) {
-                    val doc = buildInvoicePrintDocument(context, invoice, uiState.customerName, uiState.lines, uiState.items)
+                    val doc = buildInvoicePrintDocument(
+                        context, invoice, uiState.customerName, uiState.lines, uiState.items,
+                        includeItems = printSettings.printAsInvoiceFormat,
+                    )
                     val bitmap = ReceiptPrintRenderer.render(context, doc)
-                    SystemPrinter.print(context, invoice.number, bitmap)
+                    dispatchPrint(context, printSettings, invoice.number, bitmap)
                 }
             }
         },

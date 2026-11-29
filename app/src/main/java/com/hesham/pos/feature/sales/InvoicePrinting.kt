@@ -11,13 +11,23 @@ import com.hesham.pos.core.printing.ReceiptPrintDocument
 import com.hesham.pos.core.ui.formatDate
 import com.hesham.pos.core.ui.formatUsd
 
-/** Shared by InvoiceDetailScreen and InvoiceSuccessScreen — both print the same invoice, matching Figma node 8:3 field-for-field. */
+/**
+ * Shared by InvoiceDetailScreen and InvoiceSuccessScreen — both print the same invoice, matching
+ * Figma node 8:3 field-for-field.
+ *
+ * [includeItems] is the settings screen's "فاتورة"/"ايصال" toggle (node 1:1561 / 11:1230):
+ * no second print layout exists anywhere in the file for a "receipt format" invoice, so this is
+ * read as the same template with the item-line section included (فاتورة/full invoice) or omitted
+ * (ايصال/receipt — totals only) — [ReceiptPrintDocument] already renders correctly with an empty
+ * [items] list (Phase 6's receipts reuse that same path), so no new template was needed.
+ */
 fun buildInvoicePrintDocument(
     context: Context,
     invoice: SalesInvoiceEntity,
     customerName: String,
     lines: List<SalesInvoiceLineEntity>,
     items: Map<Long, ItemEntity>,
+    includeItems: Boolean = true,
 ): ReceiptPrintDocument = ReceiptPrintDocument(
     title = context.getString(R.string.invoice_detail_title),
     headerLines = listOf(
@@ -25,7 +35,7 @@ fun buildInvoicePrintDocument(
         PrintLine(context.getString(R.string.invoice_detail_customer_label), customerName),
         PrintLine(context.getString(R.string.invoice_detail_date_label), invoice.date.formatDate()),
     ),
-    items = lines.mapIndexed { index, line ->
+    items = if (!includeItems) emptyList() else lines.mapIndexed { index, line ->
         PrintItemRow(
             index = index + 1,
             name = items[line.itemId]?.name.orEmpty(),

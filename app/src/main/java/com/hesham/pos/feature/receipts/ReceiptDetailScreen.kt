@@ -32,9 +32,10 @@ import com.hesham.pos.R
 import com.hesham.pos.core.designsystem.components.ConfirmDialog
 import com.hesham.pos.core.designsystem.components.PrimaryButton
 import com.hesham.pos.core.printing.PdfExporter
+import com.hesham.pos.core.printing.PrintSettingsViewModel
 import com.hesham.pos.core.printing.ReceiptPrintRenderer
 import com.hesham.pos.core.printing.ShareSender
-import com.hesham.pos.core.printing.SystemPrinter
+import com.hesham.pos.core.printing.dispatchPrint
 import com.hesham.pos.core.ui.formatDate
 import com.hesham.pos.core.ui.formatUsd
 import kotlinx.coroutines.Dispatchers
@@ -47,8 +48,10 @@ fun ReceiptDetailRoute(
     onBack: () -> Unit,
     onEdit: (Long) -> Unit,
     viewModel: ReceiptDetailViewModel = hiltViewModel(),
+    printSettingsViewModel: PrintSettingsViewModel = hiltViewModel(),
 ) {
     val uiState by viewModel.uiState.collectAsState()
+    val printSettings by printSettingsViewModel.uiState.collectAsState()
     var showDeleteConfirm by remember { mutableStateOf(false) }
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -111,7 +114,7 @@ fun ReceiptDetailRoute(
                         scope.launch(Dispatchers.Default) {
                             val doc = buildReceiptPrintDocument(context, receipt, uiState.customer?.name.orEmpty())
                             val bitmap = ReceiptPrintRenderer.render(context, doc)
-                            SystemPrinter.print(context, receipt.number, bitmap)
+                            dispatchPrint(context, printSettings, receipt.number, bitmap)
                         }
                     },
                     modifier = Modifier.fillMaxWidth(),

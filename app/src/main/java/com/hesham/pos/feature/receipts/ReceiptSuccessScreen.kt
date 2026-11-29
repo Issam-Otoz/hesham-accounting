@@ -26,10 +26,11 @@ import com.hesham.pos.R
 import com.hesham.pos.core.designsystem.components.PrimaryButton
 import com.hesham.pos.core.designsystem.theme.BalanceCredit
 import com.hesham.pos.core.printing.PdfExporter
+import com.hesham.pos.core.printing.PrintSettingsViewModel
 import com.hesham.pos.core.printing.ReceiptPrintRenderer
 import com.hesham.pos.core.printing.SaveToDownloads
 import com.hesham.pos.core.printing.ShareSender
-import com.hesham.pos.core.printing.SystemPrinter
+import com.hesham.pos.core.printing.dispatchPrint
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -39,8 +40,10 @@ fun ReceiptSuccessRoute(
     receiptNumber: String,
     onDone: () -> Unit,
     viewModel: ReceiptSuccessViewModel = hiltViewModel(),
+    printSettingsViewModel: PrintSettingsViewModel = hiltViewModel(),
 ) {
     val uiState by viewModel.uiState.collectAsState()
+    val printSettings by printSettingsViewModel.uiState.collectAsState()
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
 
@@ -52,7 +55,7 @@ fun ReceiptSuccessRoute(
                 scope.launch(Dispatchers.Default) {
                     val doc = buildReceiptPrintDocument(context, receipt, uiState.customerName)
                     val bitmap = ReceiptPrintRenderer.render(context, doc)
-                    SystemPrinter.print(context, receipt.number, bitmap)
+                    dispatchPrint(context, printSettings, receipt.number, bitmap)
                 }
             }
         },

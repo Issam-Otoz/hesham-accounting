@@ -28,7 +28,9 @@ import com.hesham.pos.core.database.entities.CategoryEntity
 import com.hesham.pos.core.database.entities.CustomerEntity
 import com.hesham.pos.core.database.entities.ItemEntity
 import com.hesham.pos.core.designsystem.components.LabeledField
+import com.hesham.pos.core.designsystem.components.PickerValueField
 import com.hesham.pos.core.designsystem.components.PrimaryButton
+import com.hesham.pos.core.designsystem.components.SearchPickerDialog
 import java.time.Instant
 
 /** New report — shared across Sales/Profit/Inventory (identical filter form per the file's text dump). */

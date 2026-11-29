@@ -24,6 +24,9 @@
     <string name="action_edit">تعديل</string>
     <string name="action_delete">حذف</string>
     <string name="action_cancel">إلغاء</string>
+    <string name="action_confirm">تأكيد</string>
+    <string name="pin_gate_title">كلمة مرور المسؤول</string>
+    <string name="pin_gate_error">كلمة المرور غير صحيحة</string>
     <string name="action_add">إضافة</string>
     <string name="search_hint">بحث</string>
     <string name="confirm_delete_title">تأكيد الحذف</string>
@@ -90,6 +93,7 @@
     <string name="action_print">طباعة</string>
     <string name="action_send">إرسال</string>
     <string name="print_saved_to_downloads">تم الحفظ في مجلد التنزيلات</string>
+    <string name="print_raw_failed">تعذرت الطباعة على الطابعة المحددة</string>
 
     <string name="low_stock_channel_name">تنبيهات المخزون المنخفض</string>
     <string name="low_stock_notification_title">تنبيه نقص المخزون</string>
@@ -208,4 +212,25 @@
     <string name="report_detail_debt">تقرير ديون</string>
     <string name="report_column_profit">الربح</string>
     <string name="report_column_debt">الدين</string>
+
+    <string name="settings_printer">الطابعة</string>
+    <string name="settings_print_format_invoice">فاتورة</string>
+    <string name="settings_print_format_receipt">ايصال</string>
+    <string name="settings_select_printer_placeholder">لم يتم اختيار طابعة</string>
+    <string name="settings_choose_printer_title">اختر طابعة</string>
+    <string name="settings_no_printers_found">لا توجد طابعات متاحة (بلوتوث مقترن أو USB متصل)</string>
+    <string name="settings_admin_password">كلمة المرور للمسؤول</string>
+    <string name="settings_old_password">كلمة المرور القديمة</string>
+    <string name="settings_new_password">كلمة المرور الجديدة</string>
+    <string name="settings_password_set">تم تعيين كلمة المرور الجديدة</string>
+    <string name="action_set">تعيين</string>
+    <string name="settings_export">تصدير</string>
+    <string name="settings_import">استيراد</string>
+    <string name="settings_export_success">تم تصدير النسخة الاحتياطية بنجاح</string>
+    <string name="settings_export_failed">تعذر تصدير النسخة الاحتياطية</string>
+    <string name="settings_import_failed">تعذر استيراد النسخة الاحتياطية</string>
+    <string name="settings_clear_all_data">مسح كافة البيانات</string>
+    <string name="settings_enter_password">ادخل كلمة المرور</string>
+    <string name="action_clear">مسح</string>
+    <string name="settings_data_cleared">تم مسح كافة البيانات</string>
 </resources>

@@ -33,9 +33,10 @@ import com.hesham.pos.core.designsystem.components.DataTable
 import com.hesham.pos.core.designsystem.components.PrimaryButton
 import com.hesham.pos.core.designsystem.components.TableColumn
 import com.hesham.pos.core.printing.PdfExporter
+import com.hesham.pos.core.printing.PrintSettingsViewModel
 import com.hesham.pos.core.printing.ShareSender
-import com.hesham.pos.core.printing.SystemPrinter
 import com.hesham.pos.core.printing.TablePrintRenderer
+import com.hesham.pos.core.printing.dispatchPrint
 import com.hesham.pos.core.ui.formatDate
 import com.hesham.pos.core.ui.formatUsd
 import kotlinx.coroutines.Dispatchers
@@ -53,8 +54,10 @@ internal fun reportDetailTitle(type: ReportType): Int = when (type) {
 fun ReportDetailRoute(
     onBack: () -> Unit,
     viewModel: ReportDetailViewModel = hiltViewModel(),
+    printSettingsViewModel: PrintSettingsViewModel = hiltViewModel(),
 ) {
     val uiState by viewModel.uiState.collectAsState()
+    val printSettings by printSettingsViewModel.uiState.collectAsState()
     var showDeleteConfirm by remember { mutableStateOf(false) }
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -166,7 +169,7 @@ fun ReportDetailRoute(
                         scope.launch(Dispatchers.Default) {
                             val doc = buildReportPrintDocument(context, report, uiState)
                             val bitmap = TablePrintRenderer.render(context, doc)
-                            SystemPrinter.print(context, report.number, bitmap)
+                            dispatchPrint(context, printSettings, report.number, bitmap)
                         }
                     },
                     modifier = Modifier.fillMaxWidth(),
