@@ -245,4 +245,14 @@
     <string name="settings_enter_password">Enter password</string>
     <string name="action_clear">Clear</string>
     <string name="settings_data_cleared">All data has been cleared</string>
+    <string name="settings_sync_title">Sync</string>
+    <string name="settings_sync_push">Push</string>
+    <string name="settings_sync_pull">Pull</string>
+    <string name="settings_sync_push_confirm_title">Push data</string>
+    <string name="settings_sync_push_confirm_message">This will completely overwrite the server copy with this device\'s data. Are you sure?</string>
+    <string name="settings_sync_pull_confirm_title">Pull data</string>
+    <string name="settings_sync_pull_confirm_message">This will completely overwrite this device\'s data with the last copy pushed to the server. Are you sure?</string>
+    <string name="settings_sync_push_success">Data pushed successfully</string>
+    <string name="settings_sync_push_failed">Could not push data — check your internet connection</string>
+    <string name="settings_sync_pull_failed">Could not pull data — check your internet connection</string>
 </resources>

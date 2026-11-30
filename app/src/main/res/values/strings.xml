@@ -246,4 +246,14 @@
     <string name="settings_enter_password">ادخل كلمة المرور</string>
     <string name="action_clear">مسح</string>
     <string name="settings_data_cleared">تم مسح كافة البيانات</string>
+    <string name="settings_sync_title">المزامنة</string>
+    <string name="settings_sync_push">رفع</string>
+    <string name="settings_sync_pull">تنزيل</string>
+    <string name="settings_sync_push_confirm_title">رفع البيانات</string>
+    <string name="settings_sync_push_confirm_message">سيتم استبدال النسخة الموجودة على الخادم بالكامل ببيانات هذا الجهاز. هل أنت متأكد؟</string>
+    <string name="settings_sync_pull_confirm_title">تنزيل البيانات</string>
+    <string name="settings_sync_pull_confirm_message">سيتم استبدال كافة بيانات هذا الجهاز بآخر نسخة مرفوعة على الخادم. هل أنت متأكد؟</string>
+    <string name="settings_sync_push_success">تم رفع البيانات بنجاح</string>
+    <string name="settings_sync_push_failed">تعذر رفع البيانات، تحقق من الاتصال بالإنترنت</string>
+    <string name="settings_sync_pull_failed">تعذر تنزيل البيانات، تحقق من الاتصال بالإنترنت</string>
 </resources>

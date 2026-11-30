@@ -10,6 +10,7 @@ import com.hesham.pos.core.security.PinManager
 import com.hesham.pos.core.settings.PrinterCandidate
 import com.hesham.pos.core.settings.SelectedPrinter
 import com.hesham.pos.core.settings.SettingsRepository
+import com.hesham.pos.core.sync.FirebaseSyncManager
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 import kotlinx.coroutines.Dispatchers
@@ -138,4 +139,11 @@ class SettingsViewModel @Inject constructor(
     /** Caller must call [com.hesham.pos.core.backup.BackupManager.restartApp] immediately after a successful result. */
     suspend fun importBackup(context: Context, source: Uri): Result<Unit> =
         runCatching { withContext(Dispatchers.IO) { BackupManager.import(context, database, source) } }
+
+    suspend fun pushToFirebase(context: Context): Result<Unit> =
+        runCatching { withContext(Dispatchers.IO) { FirebaseSyncManager.push(context, database) } }
+
+    /** Caller must call [com.hesham.pos.core.backup.BackupManager.restartApp] immediately after a successful result. */
+    suspend fun pullFromFirebase(context: Context): Result<Unit> =
+        runCatching { withContext(Dispatchers.IO) { FirebaseSyncManager.pull(context, database) } }
 }

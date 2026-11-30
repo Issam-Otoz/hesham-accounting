@@ -372,6 +372,33 @@ A large batch of real-usage feedback from the client, covering nearly every scre
 
 **Everything in this round that touched money math or a schema change has either a passing instrumented test or an on-device verification note above — nothing here was "probably fine."** `./gradlew :app:testDebugUnitTest`, `:app:compileDebugKotlin`, and `:app:connectedDebugAndroidTest` (21 instrumented tests across the whole suite, 5 new) all pass clean as of this write-up.
 
+## 7i. HANDOFF — Firebase manual push/pull sync, as of 2026-11-30
+
+After §7h shipped, the client reconsidered §5's "skip auto-sync, maybe Firebase later" — decided to do it now, but explicitly **not** the automatic/real-time design first discussed. Final spec from the client: stays fully offline by default; Settings gets exactly two buttons, "رفع" (push) and "تنزيل" (pull); push is a **hard** overwrite of the server copy with this device's data, pull is a **hard** overwrite of this device's data with whatever was last pushed; no automatic background sync, no conflict detection — "user will be responsible for actions."
+
+**Architecture — reused the existing local-backup mechanism almost entirely, just swapped the destination.** `FirebaseSyncManager` (new, `core/sync/`) does the exact same WAL-checkpoint-then-copy-the-file approach as `BackupManager` (§7g), except it uploads to/downloads from one fixed Firebase Storage path (`backups/hesham.db`) instead of a SAF `Uri`. `pull()` reuses `BackupManager.import()` directly (download to a temp cache file, then the same close-Room → overwrite → delete stale `-wal`/`-shm` → caller restarts the app). This is deliberately **not** Firestore — Firestore is for structured per-document data; the client's ask is a whole-file blob swap, which is exactly what Storage is for. Building this as real per-record sync (Firestore collections mirroring each Room table, document-level conflict resolution) would have been a much larger, different feature than what was actually asked for.
+
+**Auth: anonymous, no login UI.** `FirebaseSyncManager.ensureSignedIn()` calls `FirebaseAuth.signInAnonymously()` once per app session before any push/pull — needed only so Storage security rules can require `request.auth != null` (i.e., not a world-writable bucket) without building a real login screen nobody asked for.
+
+**One-time manual setup the client (or whoever owns the Firebase billing account) must do — cannot be done from this environment:**
+1. Create a Firebase project at console.firebase.google.com (or reuse an existing one).
+2. Add an Android app with package name `com.hesham.pos`, download its `google-services.json`, and replace `app/google-services.json` in this repo (currently a **placeholder** — syntactically valid so the project builds, but `project_id: "hesham-pos-placeholder"` isn't a real project, so push/pull currently fail with a network/auth error, by design, not a bug — verified on-device: the app launches fine, `FirebaseApp initialization successful` appears in logcat, and tapping Push fails gracefully with the "check your internet connection" toast rather than crashing).
+3. Firebase Console → Build → Storage → "Get started" (provisions the default bucket; Storage is not enabled by default on a new project).
+4. Firebase Console → Build → Authentication → Sign-in method → enable **Anonymous**.
+5. Storage → Rules, replace with:
+   ```
+   rules_version = '2';
+   service firebase.storage {
+     match /b/{bucket}/o {
+       match /backups/{file} {
+         allow read, write: if request.auth != null;
+       }
+     }
+   }
+   ```
+
+**Gradle additions**: `com.google.gms.google-services` plugin (reads `google-services.json` at build time — this is *why* step 2 above is unavoidable, the build fails without a validly-structured file), Firebase BoM 35.2.0 + `firebase-storage`/`firebase-auth` (no `-ktx` suffix — recent Firebase BOM versions merged the Kotlin extensions into the base artifacts and no longer publish separate `-ktx` modules, which is worth remembering if adding another Firebase product later), `kotlinx-coroutines-play-services` (for `Task<T>.await()`). New manifest permissions: `INTERNET`, `ACCESS_NETWORK_STATE`.
+
 ## 8. How to build & run
 
 ```bash

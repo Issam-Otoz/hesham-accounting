@@ -19,6 +19,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.CloudDownload
+import androidx.compose.material.icons.filled.CloudUpload
 import androidx.compose.material.icons.filled.Description
 import androidx.compose.material.icons.filled.FileDownload
 import androidx.compose.material.icons.filled.FileUpload
@@ -53,6 +55,7 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import com.hesham.pos.R
 import com.hesham.pos.core.backup.BackupManager
 import com.hesham.pos.core.designsystem.components.AppTextField
+import com.hesham.pos.core.designsystem.components.ConfirmDialog
 import com.hesham.pos.core.designsystem.components.PickerValueField
 import com.hesham.pos.core.designsystem.components.PrimaryButton
 import com.hesham.pos.core.designsystem.components.SearchPickerDialog
@@ -66,10 +69,10 @@ import com.hesham.pos.core.settings.PrinterDiscovery
 import kotlinx.coroutines.launch
 
 /**
- * Settings — Figma node 1:1561 (+ variants 11:826/11:949/11:1230). One deliberate omission from the
- * design: the "مزامنة" (sync-with-another-program) row — §5 of docs/PLAN.md already decided "sync"
- * means export/import of this one backup file, no external program, so that button has nothing to
- * do and isn't shown.
+ * Settings — Figma node 1:1561 (+ variants 11:826/11:949/11:1230). "مزامنة" (sync) is a manual,
+ * whole-database push/pull to one shared Firebase Storage blob (client's explicit request, §7h of
+ * docs/PLAN.md) — not automatic, not per-record merge. Push hard-overwrites the server copy; pull
+ * hard-overwrites this device's data. The user is responsible for not clobbering newer data either way.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -126,6 +129,28 @@ fun SettingsRoute(
     LaunchedEffect(uiState.cleared) {
         if (uiState.cleared) {
             Toast.makeText(context, context.getString(R.string.settings_data_cleared), Toast.LENGTH_LONG).show()
+        }
+    }
+
+    var showPushConfirm by remember { mutableStateOf(false) }
+    var showPullConfirm by remember { mutableStateOf(false) }
+
+    fun pushToFirebase() {
+        scope.launch {
+            val result = viewModel.pushToFirebase(context)
+            val messageRes = if (result.isSuccess) R.string.settings_sync_push_success else R.string.settings_sync_push_failed
+            Toast.makeText(context, context.getString(messageRes), Toast.LENGTH_LONG).show()
+        }
+    }
+
+    fun pullFromFirebase() {
+        scope.launch {
+            val result = viewModel.pullFromFirebase(context)
+            if (result.isSuccess) {
+                BackupManager.restartApp(context)
+            } else {
+                Toast.makeText(context, context.getString(R.string.settings_sync_pull_failed), Toast.LENGTH_LONG).show()
+            }
         }
     }
 
@@ -249,6 +274,26 @@ fun SettingsRoute(
             }
 
             SettingsSection {
+                Text(stringResource(R.string.settings_sync_title), style = MaterialTheme.typography.titleMedium)
+                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Button(
+                        onClick = { showPushConfirm = true },
+                        modifier = Modifier.weight(1f),
+                    ) {
+                        Icon(Icons.Filled.CloudUpload, contentDescription = null)
+                        Text(stringResource(R.string.settings_sync_push), modifier = Modifier.padding(start = 8.dp))
+                    }
+                    Button(
+                        onClick = { showPullConfirm = true },
+                        modifier = Modifier.weight(1f),
+                    ) {
+                        Icon(Icons.Filled.CloudDownload, contentDescription = null)
+                        Text(stringResource(R.string.settings_sync_pull), modifier = Modifier.padding(start = 8.dp))
+                    }
+                }
+            }
+
+            SettingsSection {
                 Text(stringResource(R.string.settings_language), style = MaterialTheme.typography.titleMedium)
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     androidx.compose.material3.FilterChip(
@@ -286,6 +331,34 @@ fun SettingsRoute(
                 onDismiss = { showPrinterPicker = false },
             )
         }
+    }
+
+    if (showPushConfirm) {
+        ConfirmDialog(
+            title = stringResource(R.string.settings_sync_push_confirm_title),
+            message = stringResource(R.string.settings_sync_push_confirm_message),
+            confirmLabel = stringResource(R.string.settings_sync_push),
+            cancelLabel = stringResource(R.string.action_cancel),
+            onConfirm = {
+                showPushConfirm = false
+                pushToFirebase()
+            },
+            onDismiss = { showPushConfirm = false },
+        )
+    }
+
+    if (showPullConfirm) {
+        ConfirmDialog(
+            title = stringResource(R.string.settings_sync_pull_confirm_title),
+            message = stringResource(R.string.settings_sync_pull_confirm_message),
+            confirmLabel = stringResource(R.string.settings_sync_pull),
+            cancelLabel = stringResource(R.string.action_cancel),
+            onConfirm = {
+                showPullConfirm = false
+                pullFromFirebase()
+            },
+            onDismiss = { showPullConfirm = false },
+        )
     }
 }
 
