@@ -206,6 +206,13 @@
     <string name="purchase_not_latest_warning">This purchase can\'t be edited or deleted because a newer purchase exists for the same item</string>
 
     <string name="reports_overview">Overview</string>
+    <string name="overview_total_sales">Total Sales</string>
+    <string name="overview_net_profit">Net Profit</string>
+    <string name="overview_total_capital">Total Capital</string>
+    <string name="overview_total_debts">Total Debts</string>
+    <string name="overview_vs_previous_period">vs previous period</string>
+    <string name="overview_no_data">No data for this period</string>
+    <string name="overview_loading">Loading…</string>
     <string name="reports_sales">Sales Reports</string>
     <string name="reports_profit">Profit Reports</string>
     <string name="reports_inventory">Inventory Reports</string>

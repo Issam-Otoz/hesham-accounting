@@ -207,6 +207,13 @@
     <string name="purchase_not_latest_warning">لا يمكن تعديل أو حذف هذه الفاتورة لوجود فواتير مشتريات أحدث لنفس القطعة</string>
 
     <string name="reports_overview">نظرة عامة</string>
+    <string name="overview_total_sales">إجمالي المبيعات</string>
+    <string name="overview_net_profit">صافي الأرباح</string>
+    <string name="overview_total_capital">اجمالي رأس المال</string>
+    <string name="overview_total_debts">اجمالي الديون</string>
+    <string name="overview_vs_previous_period">مقارنة بالفترة السابقة</string>
+    <string name="overview_no_data">لا توجد بيانات لهذه الفترة</string>
+    <string name="overview_loading">جاري التحميل…</string>
     <string name="reports_sales">تقارير المبيعات</string>
     <string name="reports_profit">تقارير الأرباح</string>
     <string name="reports_inventory">تقارير المخزون</string>
