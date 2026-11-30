@@ -66,7 +66,7 @@ fun InvoiceSuccessRoute(
                     val doc = buildInvoicePrintDocument(context, invoice, uiState.customerName, uiState.lines, uiState.items)
                     val bitmap = ReceiptPrintRenderer.render(context, doc)
                     val uri = PdfExporter.export(context, bitmap, invoice.number)
-                    ShareSender.share(context, uri)
+                    ShareSender.shareToContact(context, uri, uiState.customerPhone)
                 }
             }
         },

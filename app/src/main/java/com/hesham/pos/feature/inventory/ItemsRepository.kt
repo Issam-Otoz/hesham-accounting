@@ -51,13 +51,16 @@ class ItemsRepository @Inject constructor(
             (sales + purchases).sortedByDescending { it.date }
         }
 
-    /** Non-consuming preview of the code the next new item will get, e.g. "0W0001". */
+    /** Non-consuming suggestion for a new item's code, e.g. "0W0001" — the user can freely overwrite it. */
     suspend fun previewNextCode(): String {
         val next = (entityCodeSequenceDao.lastSeq(EntityCodeSequenceEntity.ITEM) ?: 0) + 1
         return "0W${next.toString().padStart(4, '0')}"
     }
 
+    suspend fun isCodeTaken(code: String): Boolean = itemDao.getByCode(code) != null
+
     suspend fun create(
+        code: String,
         name: String,
         partNumber: String?,
         categoryId: Long,
@@ -69,7 +72,6 @@ class ItemsRepository @Inject constructor(
         price3: Money,
         imagePath: String?,
     ): Long {
-        val code = entityCodeSequenceDao.nextCode(EntityCodeSequenceEntity.ITEM, "0W")
         return itemDao.insert(
             ItemEntity(
                 code = code,

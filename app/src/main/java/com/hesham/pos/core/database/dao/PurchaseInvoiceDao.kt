@@ -1,9 +1,11 @@
 package com.hesham.pos.core.database.dao
 
 import androidx.room.Dao
+import androidx.room.Delete
 import androidx.room.Insert
 import androidx.room.Query
 import androidx.room.Transaction
+import androidx.room.Update
 import com.hesham.pos.core.database.entities.PurchaseInvoiceEntity
 import com.hesham.pos.core.database.entities.PurchaseLineEntity
 import kotlinx.coroutines.flow.Flow
@@ -16,6 +18,27 @@ interface PurchaseInvoiceDao {
 
     @Insert
     suspend fun insertLines(lines: List<PurchaseLineEntity>)
+
+    @Update
+    suspend fun updateInvoice(invoice: PurchaseInvoiceEntity)
+
+    @Update
+    suspend fun updateLine(line: PurchaseLineEntity)
+
+    @Delete
+    suspend fun deleteInvoice(invoice: PurchaseInvoiceEntity)
+
+    @Query("SELECT * FROM purchase_lines WHERE id = :lineId")
+    suspend fun getLineById(lineId: Long): PurchaseLineEntity?
+
+    /** Most-recently-dated purchase line for [itemId] — the only one that can be safely edited/deleted. */
+    @Query(
+        "SELECT purchase_lines.id FROM purchase_lines " +
+            "JOIN purchase_invoices ON purchase_invoices.id = purchase_lines.purchaseId " +
+            "WHERE purchase_lines.itemId = :itemId " +
+            "ORDER BY purchase_invoices.date DESC, purchase_lines.id DESC LIMIT 1",
+    )
+    suspend fun latestLineIdForItem(itemId: Long): Long?
 
     @Transaction
     suspend fun insertWithLines(invoice: PurchaseInvoiceEntity, lines: List<PurchaseLineEntity>): Long {

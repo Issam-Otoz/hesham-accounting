@@ -6,6 +6,7 @@ import androidx.lifecycle.viewModelScope
 import androidx.navigation.toRoute
 import com.hesham.pos.core.database.entities.ReceiptEntity
 import com.hesham.pos.core.domain.Money
+import com.hesham.pos.core.domain.PaymentSplitter
 import com.hesham.pos.feature.customers.CustomersRepository
 import com.hesham.pos.navigation.ReceiptEdit
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -22,11 +23,13 @@ data class ReceiptEditUiState(
     val customerName: String = "",
     val amountInput: String = "",
     val conversionRateInput: String = "",
+    val sypAmountInput: String = "",
     val saved: Boolean = false,
 ) {
     val amountUsd: Money get() = amountInput.toMoneyOrNull() ?: Money.ZERO
     val conversionRate: Money get() = conversionRateInput.toMoneyOrNull() ?: Money.ZERO
-    val amountSyp: Money get() = amountUsd * conversionRate.amount
+    val isSypEnabled: Boolean get() = PaymentSplitter.isSypEditable(conversionRateInput.toMoneyOrNull())
+    val amountSyp: Money get() = sypAmountInput.toMoneyOrNull() ?: Money.ZERO
 }
 
 private fun String.toMoneyOrNull(): Money? = toBigDecimalOrNull()?.let { Money(it) }
@@ -53,16 +56,45 @@ class ReceiptEditViewModel @Inject constructor(
                 customerName = customerName,
                 amountInput = receipt.amountUsd.amount.toPlainString(),
                 conversionRateInput = receipt.conversionRate.amount.toPlainString(),
+                sypAmountInput = receipt.amountSyp.amount.toPlainString(),
             )
         }
     }
 
     fun onAmountChange(value: String) {
-        _uiState.update { it.copy(amountInput = value) }
+        _uiState.update { state ->
+            val rate = state.conversionRateInput.toMoneyOrNull()
+            val syp = if (PaymentSplitter.isSypEditable(rate)) {
+                ((value.toMoneyOrNull() ?: Money.ZERO) * rate!!.amount).amount.toPlainString()
+            } else {
+                state.sypAmountInput
+            }
+            state.copy(amountInput = value, sypAmountInput = syp)
+        }
     }
 
     fun onConversionRateChange(value: String) {
-        _uiState.update { it.copy(conversionRateInput = value) }
+        _uiState.update { state ->
+            val rate = value.toMoneyOrNull()
+            val syp = if (PaymentSplitter.isSypEditable(rate)) {
+                ((state.amountInput.toMoneyOrNull() ?: Money.ZERO) * rate!!.amount).amount.toPlainString()
+            } else {
+                ""
+            }
+            state.copy(conversionRateInput = value, sypAmountInput = syp)
+        }
+    }
+
+    fun onSypAmountChange(value: String) {
+        _uiState.update { state ->
+            val rate = state.conversionRateInput.toMoneyOrNull()
+            val usd = if (PaymentSplitter.isSypEditable(rate)) {
+                ((value.toMoneyOrNull() ?: Money.ZERO) / rate!!).amount.toPlainString()
+            } else {
+                state.amountInput
+            }
+            state.copy(sypAmountInput = value, amountInput = usd)
+        }
     }
 
     fun onSave() {

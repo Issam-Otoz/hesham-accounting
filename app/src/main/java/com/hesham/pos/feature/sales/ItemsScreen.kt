@@ -6,11 +6,15 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.ArrowDropDown
+import androidx.compose.material.icons.filled.Inventory2
 import androidx.compose.material3.Card
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -28,13 +32,17 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import coil3.compose.AsyncImage
 import com.hesham.pos.R
 import com.hesham.pos.core.database.entities.ItemEntity
 import com.hesham.pos.core.designsystem.components.AppTextField
 import com.hesham.pos.core.designsystem.components.PrimaryButton
 import com.hesham.pos.core.ui.formatUsd
+import java.io.File
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -57,6 +65,7 @@ fun ItemsScreen(
                 title = {
                     TextButton(onClick = { showCategoryPicker = true }) {
                         Text(selectedCategoryName, style = MaterialTheme.typography.titleMedium)
+                        Icon(Icons.Filled.ArrowDropDown, contentDescription = null)
                     }
                 },
                 navigationIcon = {
@@ -123,25 +132,43 @@ private fun ItemCartRow(
     onPriceChange: (String) -> Unit,
 ) {
     Card(modifier = Modifier.fillMaxWidth()) {
-        Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(item.name, style = MaterialTheme.typography.titleSmall)
-            item.partNumber?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    OutlinedButton(onClick = onIncrement) { Text("+") }
-                    Text("$qty", modifier = Modifier.padding(horizontal = 12.dp))
-                    OutlinedButton(onClick = onDecrement) { Text("-") }
-                }
-                AppTextField(
-                    value = price.amount.toPlainString(),
-                    onValueChange = onPriceChange,
-                    numeric = true,
-                    modifier = Modifier.width(120.dp),
+        Row(modifier = Modifier.padding(12.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            if (item.imagePath != null) {
+                AsyncImage(
+                    model = File(item.imagePath),
+                    contentDescription = null,
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier
+                        .size(56.dp)
+                        .clip(RoundedCornerShape(8.dp)),
                 )
+            } else {
+                Icon(
+                    Icons.Filled.Inventory2,
+                    contentDescription = null,
+                    modifier = Modifier.size(56.dp),
+                )
+            }
+            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(item.name, style = MaterialTheme.typography.titleSmall)
+                item.partNumber?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        OutlinedButton(onClick = onIncrement) { Text("+") }
+                        Text("$qty", modifier = Modifier.padding(horizontal = 12.dp))
+                        OutlinedButton(onClick = onDecrement) { Text("-") }
+                    }
+                    AppTextField(
+                        value = price.amount.toPlainString(),
+                        onValueChange = onPriceChange,
+                        numeric = true,
+                        modifier = Modifier.width(120.dp),
+                    )
+                }
             }
         }
     }

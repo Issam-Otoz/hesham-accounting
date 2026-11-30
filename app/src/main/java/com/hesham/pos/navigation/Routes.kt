@@ -6,6 +6,7 @@ import kotlinx.serialization.Serializable
 sealed interface Route
 
 @Serializable data object Home : Route
+@Serializable data object Notifications : Route
 @Serializable data object NewReceipt : Route
 @Serializable data class ReceiptSuccess(val receiptNumber: String) : Route
 @Serializable data object Receipts : Route
@@ -13,6 +14,8 @@ sealed interface Route
 @Serializable data class ReceiptEdit(val receiptId: Long) : Route
 @Serializable data object PurchaseInvoices : Route
 @Serializable data object NewPurchase : Route
+@Serializable data class PurchaseDetail(val lineId: Long) : Route
+@Serializable data class PurchaseEdit(val lineId: Long) : Route
 @Serializable data object Reports : Route
 @Serializable data object ReportOverview : Route
 @Serializable data class ReportList(val type: ReportType) : Route

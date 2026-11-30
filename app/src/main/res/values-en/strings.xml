@@ -71,6 +71,13 @@
     <string name="item_card_title">Item Card</string>
     <string name="item_field_name">Item Name</string>
     <string name="item_field_code">Item Code</string>
+    <string name="item_field_code_error">This code is already used by another item</string>
+    <string name="stock_filter_in_stock">In Stock</string>
+    <string name="stock_filter_out_of_stock">Out of Stock</string>
+    <string name="stock_filter_low_stock">Low Stock</string>
+    <string name="notifications_title">Notifications</string>
+    <string name="notifications_empty">No notifications right now</string>
+    <string name="notifications_low_stock_subtitle">%1$d in stock, below threshold of %2$d</string>
     <string name="item_field_part_number">Part Number</string>
     <string name="item_field_category">Category</string>
     <string name="item_field_avg_cost">Average Cost</string>
@@ -193,6 +200,10 @@
     <string name="purchase_item_not_found">Item not found</string>
     <string name="purchase_price_hint">Enter the price</string>
     <string name="purchase_qty_hint">Enter the quantity</string>
+    <string name="purchase_detail_title">Purchase Invoice</string>
+    <string name="purchase_edit_title">Edit Purchase Invoice</string>
+    <string name="purchase_detail_invoice_number">Invoice #</string>
+    <string name="purchase_not_latest_warning">This purchase can\'t be edited or deleted because a newer purchase exists for the same item</string>
 
     <string name="reports_overview">Overview</string>
     <string name="reports_sales">Sales Reports</string>
@@ -222,6 +233,8 @@
     <string name="settings_old_password">Old Password</string>
     <string name="settings_new_password">New Password</string>
     <string name="settings_password_set">New password has been set</string>
+    <string name="settings_password_clear_hint">Leave new password empty to remove the password entirely</string>
+    <string name="settings_password_cleared">Password has been removed</string>
     <string name="action_set">Set</string>
     <string name="settings_export">Export</string>
     <string name="settings_import">Import</string>

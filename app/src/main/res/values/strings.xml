@@ -72,6 +72,13 @@
     <string name="item_card_title">بطاقة قطعة</string>
     <string name="item_field_name">اسم القطعة</string>
     <string name="item_field_code">رمز القطعة</string>
+    <string name="item_field_code_error">هذا الرمز مستخدم لقطعة أخرى</string>
+    <string name="stock_filter_in_stock">متوفر</string>
+    <string name="stock_filter_out_of_stock">نفذ من المخزون</string>
+    <string name="stock_filter_low_stock">وشيك النفاذ</string>
+    <string name="notifications_title">التنبيهات</string>
+    <string name="notifications_empty">لا توجد تنبيهات حاليا</string>
+    <string name="notifications_low_stock_subtitle">الكمية المتوفرة %1$d من حد %2$d</string>
     <string name="item_field_part_number">رقم القطعة</string>
     <string name="item_field_category">الصنف</string>
     <string name="item_field_avg_cost">متوسط التكلفة</string>
@@ -194,6 +201,10 @@
     <string name="purchase_item_not_found">لم يتم العثور على القطعة</string>
     <string name="purchase_price_hint">ادخل السعر</string>
     <string name="purchase_qty_hint">ادخل العدد</string>
+    <string name="purchase_detail_title">فاتورة مشتريات</string>
+    <string name="purchase_edit_title">تعديل فاتورة مشتريات</string>
+    <string name="purchase_detail_invoice_number">رقم الفاتورة</string>
+    <string name="purchase_not_latest_warning">لا يمكن تعديل أو حذف هذه الفاتورة لوجود فواتير مشتريات أحدث لنفس القطعة</string>
 
     <string name="reports_overview">نظرة عامة</string>
     <string name="reports_sales">تقارير المبيعات</string>
@@ -223,6 +234,8 @@
     <string name="settings_old_password">كلمة المرور القديمة</string>
     <string name="settings_new_password">كلمة المرور الجديدة</string>
     <string name="settings_password_set">تم تعيين كلمة المرور الجديدة</string>
+    <string name="settings_password_clear_hint">اترك كلمة المرور الجديدة فارغة لحذف كلمة المرور نهائيا</string>
+    <string name="settings_password_cleared">تم حذف كلمة المرور</string>
     <string name="action_set">تعيين</string>
     <string name="settings_export">تصدير</string>
     <string name="settings_import">استيراد</string>

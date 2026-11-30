@@ -26,6 +26,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.hesham.pos.R
 import com.hesham.pos.core.database.entities.CustomerEntity
+import com.hesham.pos.core.database.entities.displayPhone
 import com.hesham.pos.core.designsystem.components.PrimaryButton
 import com.hesham.pos.core.designsystem.components.SearchField
 import com.hesham.pos.core.designsystem.theme.BalanceCredit
@@ -77,7 +78,7 @@ fun PickCustomerScreen(
                 ) {
                     Text(customer.name, style = MaterialTheme.typography.titleMedium)
                     Text(customer.code, style = MaterialTheme.typography.bodySmall)
-                    customer.phone?.let { Text("${stringResource(R.string.customer_field_phone)} : $it") }
+                    customer.displayPhone()?.let { Text("${stringResource(R.string.customer_field_phone)} : $it") }
                     customer.address?.let { Text("${stringResource(R.string.customer_field_address)} : $it") }
                     Text(
                         text = "${stringResource(R.string.pick_customer_balance)} : ${customer.balance.formatUsd()}",

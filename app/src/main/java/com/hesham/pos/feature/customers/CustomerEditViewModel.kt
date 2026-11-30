@@ -16,6 +16,7 @@ import kotlinx.coroutines.launch
 data class CustomerEditUiState(
     val code: String = "",
     val name: String = "",
+    val phoneCountryCode: String = "963",
     val phone: String = "",
     val address: String = "",
     val priceLevel: Int = 1,
@@ -42,6 +43,7 @@ class CustomerEditViewModel @Inject constructor(
                         it.copy(
                             code = customer.code,
                             name = customer.name,
+                            phoneCountryCode = customer.phoneCountryCode.orEmpty(),
                             phone = customer.phone.orEmpty(),
                             address = customer.address.orEmpty(),
                             priceLevel = customer.priceLevel,
@@ -55,6 +57,7 @@ class CustomerEditViewModel @Inject constructor(
     }
 
     fun onNameChange(value: String) = _uiState.update { it.copy(name = value) }
+    fun onPhoneCountryCodeChange(value: String) = _uiState.update { it.copy(phoneCountryCode = value) }
     fun onPhoneChange(value: String) = _uiState.update { it.copy(phone = value) }
     fun onAddressChange(value: String) = _uiState.update { it.copy(address = value) }
     fun onPriceLevelChange(value: Int) = _uiState.update { it.copy(priceLevel = value) }
@@ -62,12 +65,13 @@ class CustomerEditViewModel @Inject constructor(
     fun onSave() {
         val state = _uiState.value
         viewModelScope.launch {
+            val countryCode = state.phoneCountryCode.ifBlank { null }
             if (customerId != null) {
                 repository.getById(customerId)?.let { existing ->
-                    repository.update(existing, state.name, state.phone.ifBlank { null }, state.address.ifBlank { null }, state.priceLevel)
+                    repository.update(existing, state.name, countryCode, state.phone.ifBlank { null }, state.address.ifBlank { null }, state.priceLevel)
                 }
             } else {
-                repository.create(state.name, state.phone.ifBlank { null }, state.address.ifBlank { null }, state.priceLevel)
+                repository.create(state.name, countryCode, state.phone.ifBlank { null }, state.address.ifBlank { null }, state.priceLevel)
             }
             _uiState.update { it.copy(saved = true) }
         }

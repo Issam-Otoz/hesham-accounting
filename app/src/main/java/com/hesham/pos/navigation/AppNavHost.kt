@@ -26,11 +26,14 @@ import com.hesham.pos.feature.home.HomeDestination
 import com.hesham.pos.feature.home.HomeScreen
 import com.hesham.pos.feature.inventory.CategoryEditRoute
 import com.hesham.pos.feature.inventory.ItemCardRoute
+import com.hesham.pos.feature.notifications.NotificationsRoute
 import com.hesham.pos.feature.inventory.ItemEditRoute
 import com.hesham.pos.feature.inventory.ItemListRoute
 import com.hesham.pos.feature.inventory.ItemMovementRoute
 import com.hesham.pos.feature.purchases.NewPurchaseScreen
 import com.hesham.pos.feature.purchases.NewPurchaseViewModel
+import com.hesham.pos.feature.purchases.PurchaseDetailRoute
+import com.hesham.pos.feature.purchases.PurchaseEditRoute
 import com.hesham.pos.feature.purchases.PurchaseListRoute
 import com.hesham.pos.feature.receipts.NewReceiptScreen
 import com.hesham.pos.feature.receipts.NewReceiptViewModel
@@ -61,6 +64,8 @@ fun AppNavHost(navController: NavHostController = rememberNavController()) {
     NavHost(navController = navController, startDestination = Home) {
         composable<Home> {
             val pinGateViewModel: PinGateViewModel = hiltViewModel()
+            val notificationsViewModel: com.hesham.pos.feature.notifications.NotificationsViewModel = hiltViewModel()
+            val notificationsState by notificationsViewModel.uiState.collectAsStateWithLifecycle()
             var pendingDestination by remember { mutableStateOf<HomeDestination?>(null) }
 
             HomeScreen(
@@ -71,7 +76,8 @@ fun AppNavHost(navController: NavHostController = rememberNavController()) {
                         navController.navigate(destination.toRoute())
                     }
                 },
-                onNotificationsClick = { /* bell icon has no dedicated screen in the design */ },
+                onNotificationsClick = { navController.navigate(Notifications) },
+                notificationCount = notificationsState.lowStockItems.size,
             )
 
             pendingDestination?.let { destination ->
@@ -85,6 +91,12 @@ fun AppNavHost(navController: NavHostController = rememberNavController()) {
                 )
             }
         }
+        composable<Notifications> {
+            NotificationsRoute(
+                onBack = back,
+                onItemClick = { navController.navigate(ItemCard(it)) },
+            )
+        }
         composable<NewReceipt> {
             val viewModel: NewReceiptViewModel = hiltViewModel()
             val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -96,6 +108,7 @@ fun AppNavHost(navController: NavHostController = rememberNavController()) {
                 onSelectCustomer = viewModel::selectCustomer,
                 onAmountChange = viewModel::onAmountChange,
                 onConversionRateChange = viewModel::onConversionRateChange,
+                onSypAmountChange = viewModel::onSypAmountChange,
                 onDone = { viewModel.confirmReceipt() },
             )
             val receiptNumber = uiState.createdReceiptNumber
@@ -132,8 +145,16 @@ fun AppNavHost(navController: NavHostController = rememberNavController()) {
             PurchaseListRoute(
                 onBack = back,
                 onNewPurchase = { navController.navigate(NewPurchase) },
+                onRowClick = { navController.navigate(PurchaseDetail(it)) },
             )
         }
+        composable<PurchaseDetail> {
+            PurchaseDetailRoute(
+                onBack = back,
+                onEdit = { navController.navigate(PurchaseEdit(it)) },
+            )
+        }
+        composable<PurchaseEdit> { PurchaseEditRoute(onBack = back) }
         composable<NewPurchase> {
             val viewModel: NewPurchaseViewModel = hiltViewModel()
             val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -141,6 +162,7 @@ fun AppNavHost(navController: NavHostController = rememberNavController()) {
                 uiState = uiState,
                 onBack = back,
                 onCodeChange = viewModel::onCodeChange,
+                onSuggestionSelected = viewModel::onSuggestionSelected,
                 onPriceChange = viewModel::onPriceChange,
                 onQtyChange = viewModel::onQtyChange,
                 onDateChange = viewModel::onDateChange,
@@ -290,6 +312,7 @@ fun AppNavHost(navController: NavHostController = rememberNavController()) {
                     onCashUsdButton = viewModel::onCashUsdButtonClick,
                     onCashUsdChange = viewModel::onCashUsdChange,
                     onConversionRateChange = viewModel::onConversionRateChange,
+                    onCashSypButton = viewModel::onCashSypButtonClick,
                     onCashSypChange = viewModel::onCashSypChange,
                     onDebtButton = viewModel::onDebtButtonClick,
                     onDone = {

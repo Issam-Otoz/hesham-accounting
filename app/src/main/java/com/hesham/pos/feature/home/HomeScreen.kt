@@ -12,10 +12,13 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Badge
+import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -43,6 +46,7 @@ fun HomeScreen(
     onNavigate: (HomeDestination) -> Unit,
     onNotificationsClick: () -> Unit,
     modifier: Modifier = Modifier,
+    notificationCount: Int = 0,
 ) {
     Scaffold(
         modifier = modifier,
@@ -60,12 +64,20 @@ fun HomeScreen(
                     .align(Alignment.TopStart)
                     .padding(top = 12.dp, start = 24.dp),
             ) {
-                Icon(
-                    painter = painterResource(R.drawable.ic_bell_ringing),
-                    contentDescription = stringResource(R.string.cd_notifications),
-                    tint = Color.Unspecified,
-                    modifier = Modifier.size(32.dp),
-                )
+                BadgedBox(
+                    badge = {
+                        if (notificationCount > 0) {
+                            Badge { Text("$notificationCount") }
+                        }
+                    },
+                ) {
+                    Icon(
+                        painter = painterResource(R.drawable.ic_bell_ringing),
+                        contentDescription = stringResource(R.string.cd_notifications),
+                        tint = Color.Unspecified,
+                        modifier = Modifier.size(32.dp),
+                    )
+                }
             }
 
             Column(

@@ -93,7 +93,12 @@ fun ReportListRoute(
                 add(TableColumn(stringResource(R.string.report_column_result_count)) { Text("${it.resultCount}") })
             }
 
-            DataTable(columns = columns, rows = uiState.rows, onRowClick = { onReportClick(it.id) })
+            DataTable(
+                columns = columns,
+                rows = uiState.rows,
+                onRowClick = { onReportClick(it.id) },
+                modifier = Modifier.weight(1f),
+            )
         }
     }
 }

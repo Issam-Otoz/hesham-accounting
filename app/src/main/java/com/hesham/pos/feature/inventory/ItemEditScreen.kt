@@ -20,6 +20,7 @@ import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
@@ -80,7 +81,14 @@ fun ItemEditRoute(
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             LabeledField(label = stringResource(R.string.item_field_code)) {
-                ReadOnlyValuePill(uiState.code)
+                if (uiState.isEditing) {
+                    ReadOnlyValuePill(uiState.code)
+                } else {
+                    AppTextField(value = uiState.code, onValueChange = viewModel::onCodeChange, modifier = Modifier.fillMaxWidth())
+                    if (uiState.codeError) {
+                        Text(stringResource(R.string.item_field_code_error), color = MaterialTheme.colorScheme.error)
+                    }
+                }
             }
             LabeledField(label = stringResource(R.string.item_field_name)) {
                 AppTextField(value = uiState.name, onValueChange = viewModel::onNameChange, modifier = Modifier.fillMaxWidth())

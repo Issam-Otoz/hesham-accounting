@@ -31,6 +31,7 @@ data class ItemEditUiState(
     val imagePath: String? = null,
     val isEditing: Boolean = false,
     val saved: Boolean = false,
+    val codeError: Boolean = false,
 )
 
 @HiltViewModel
@@ -74,6 +75,7 @@ class ItemEditViewModel @Inject constructor(
         }
     }
 
+    fun onCodeChange(value: String) = _uiState.update { it.copy(code = value, codeError = false) }
     fun onNameChange(value: String) = _uiState.update { it.copy(name = value) }
     fun onPartNumberChange(value: String) = _uiState.update { it.copy(partNumber = value) }
     fun onCategoryChange(id: Long) = _uiState.update { it.copy(categoryId = id) }
@@ -105,7 +107,12 @@ class ItemEditViewModel @Inject constructor(
                     )
                 }
             } else {
+                if (state.code.isBlank() || itemsRepository.isCodeTaken(state.code)) {
+                    _uiState.update { it.copy(codeError = true) }
+                    return@launch
+                }
                 itemsRepository.create(
+                    code = state.code,
                     name = state.name,
                     partNumber = state.partNumber.ifBlank { null },
                     categoryId = categoryId,

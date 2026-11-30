@@ -24,6 +24,7 @@ import androidx.compose.ui.unit.dp
 import com.hesham.pos.R
 import com.hesham.pos.core.designsystem.components.AppTextField
 import com.hesham.pos.core.designsystem.components.PrimaryButton
+import com.hesham.pos.core.ui.formatUsd
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -33,6 +34,7 @@ fun PaymentScreen(
     onCashUsdButton: () -> Unit,
     onCashUsdChange: (String) -> Unit,
     onConversionRateChange: (String) -> Unit,
+    onCashSypButton: () -> Unit,
     onCashSypChange: (String) -> Unit,
     onDebtButton: () -> Unit,
     onDone: () -> Unit,
@@ -84,7 +86,7 @@ fun PaymentScreen(
 
             PaymentRow(
                 buttonLabel = stringResource(R.string.payment_cash_syp),
-                onButtonClick = {},
+                onButtonClick = onCashSypButton,
             ) {
                 AppTextField(
                     value = uiState.cashSypInput,
@@ -100,7 +102,7 @@ fun PaymentScreen(
                 onButtonClick = onDebtButton,
             ) {
                 AppTextField(
-                    value = uiState.debtUsd.amount.toPlainString(),
+                    value = uiState.debtUsd.formatUsd(),
                     onValueChange = {},
                     enabled = false,
                     numeric = true,

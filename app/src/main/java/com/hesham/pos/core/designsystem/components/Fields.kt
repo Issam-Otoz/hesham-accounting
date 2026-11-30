@@ -78,6 +78,7 @@ fun AppTextField(
     numeric: Boolean = false,
     singleLine: Boolean = true,
     password: Boolean = false,
+    placeholder: String? = null,
 ) {
     OutlinedTextField(
         value = value,
@@ -86,6 +87,7 @@ fun AppTextField(
         enabled = enabled,
         singleLine = singleLine,
         shape = FieldShape,
+        placeholder = placeholder?.let { { Text(it) } },
         visualTransformation = if (password) PasswordVisualTransformation() else VisualTransformation.None,
         keyboardOptions = KeyboardOptions(
             keyboardType = if (password) KeyboardType.NumberPassword else if (numeric) KeyboardType.Number else KeyboardType.Text,

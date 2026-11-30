@@ -24,12 +24,13 @@ data class NewReceiptUiState(
     val selectedCustomer: CustomerEntity? = null,
     val amountInput: String = "",
     val conversionRateInput: String = "",
+    val sypAmountInput: String = "",
     val createdReceiptNumber: String? = null,
 ) {
     val amountUsd: Money get() = amountInput.toMoneyOrNull() ?: Money.ZERO
     val conversionRate: Money? get() = conversionRateInput.toMoneyOrNull()
     val isSypEnabled: Boolean get() = PaymentSplitter.isSypEditable(conversionRate)
-    val amountSyp: Money get() = conversionRate?.let { amountUsd * it.amount } ?: Money.ZERO
+    val amountSyp: Money get() = sypAmountInput.toMoneyOrNull() ?: Money.ZERO
 }
 
 private fun String.toMoneyOrNull(): Money? = toBigDecimalOrNull()?.let { Money(it) }
@@ -45,13 +46,14 @@ class NewReceiptViewModel @Inject constructor(
     private val selectedCustomer = MutableStateFlow<CustomerEntity?>(null)
     private val amountInput = MutableStateFlow("")
     private val conversionRateInput = MutableStateFlow("")
+    private val sypAmountInput = MutableStateFlow("")
     private val createdReceiptNumber = MutableStateFlow<String?>(null)
 
     @OptIn(ExperimentalCoroutinesApi::class)
     private val customerResults = customerSearchQuery.flatMapLatest { customersRepository.observe(it) }
 
     private val pickCustomerState = combine(customerSearchQuery, customerResults, selectedCustomer) { q, r, s -> Triple(q, r, s) }
-    private val amountState = combine(amountInput, conversionRateInput) { a, r -> a to r }
+    private val amountState = combine(amountInput, conversionRateInput, sypAmountInput) { a, r, s -> Triple(a, r, s) }
 
     val uiState: StateFlow<NewReceiptUiState> = combine(
         pickCustomerState,
@@ -64,6 +66,7 @@ class NewReceiptViewModel @Inject constructor(
             selectedCustomer = pickCustomer.third,
             amountInput = amount.first,
             conversionRateInput = amount.second,
+            sypAmountInput = amount.third,
             createdReceiptNumber = number,
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), NewReceiptUiState())
@@ -78,10 +81,28 @@ class NewReceiptViewModel @Inject constructor(
 
     fun onAmountChange(value: String) {
         amountInput.value = value
+        val rate = conversionRateInput.value.toMoneyOrNull()
+        if (PaymentSplitter.isSypEditable(rate)) {
+            sypAmountInput.value = ((value.toMoneyOrNull() ?: Money.ZERO) * rate!!.amount).amount.toPlainString()
+        }
     }
 
     fun onConversionRateChange(value: String) {
         conversionRateInput.value = value
+        val rate = value.toMoneyOrNull()
+        sypAmountInput.value = if (PaymentSplitter.isSypEditable(rate)) {
+            ((amountInput.value.toMoneyOrNull() ?: Money.ZERO) * rate!!.amount).amount.toPlainString()
+        } else {
+            ""
+        }
+    }
+
+    fun onSypAmountChange(value: String) {
+        sypAmountInput.value = value
+        val rate = conversionRateInput.value.toMoneyOrNull()
+        if (PaymentSplitter.isSypEditable(rate)) {
+            amountInput.value = ((value.toMoneyOrNull() ?: Money.ZERO) / rate!!).amount.toPlainString()
+        }
     }
 
     fun confirmReceipt() {

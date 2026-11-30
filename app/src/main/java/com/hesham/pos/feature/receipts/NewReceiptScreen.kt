@@ -27,6 +27,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.hesham.pos.R
 import com.hesham.pos.core.database.entities.CustomerEntity
+import com.hesham.pos.core.database.entities.displayPhone
 import com.hesham.pos.core.designsystem.components.AppTextField
 import com.hesham.pos.core.designsystem.components.LabeledField
 import com.hesham.pos.core.designsystem.components.PrimaryButton
@@ -50,6 +51,7 @@ fun NewReceiptScreen(
     onSelectCustomer: (CustomerEntity) -> Unit,
     onAmountChange: (String) -> Unit,
     onConversionRateChange: (String) -> Unit,
+    onSypAmountChange: (String) -> Unit,
     onDone: () -> Unit,
 ) {
     Scaffold(
@@ -93,7 +95,7 @@ fun NewReceiptScreen(
                 ) {
                     Text(customer.name, style = MaterialTheme.typography.titleMedium)
                     Text(customer.code, style = MaterialTheme.typography.bodySmall)
-                    customer.phone?.let { Text("${stringResource(R.string.customer_field_phone)} : $it") }
+                    customer.displayPhone()?.let { Text("${stringResource(R.string.customer_field_phone)} : $it") }
                     customer.address?.let { Text("${stringResource(R.string.customer_field_address)} : $it") }
                     Text(
                         text = "${stringResource(R.string.pick_customer_balance)} : ${customer.balance.formatUsd()}",
@@ -118,9 +120,9 @@ fun NewReceiptScreen(
                     }
                     LabeledField(label = stringResource(R.string.payment_cash_syp)) {
                         AppTextField(
-                            value = uiState.amountSyp.amount.toPlainString(),
-                            onValueChange = {},
-                            enabled = false,
+                            value = uiState.sypAmountInput,
+                            onValueChange = onSypAmountChange,
+                            enabled = uiState.isSypEnabled,
                             numeric = true,
                             modifier = Modifier.fillMaxWidth(),
                         )

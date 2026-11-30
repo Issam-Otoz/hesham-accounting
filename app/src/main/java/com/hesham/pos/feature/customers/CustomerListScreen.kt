@@ -1,5 +1,6 @@
 package com.hesham.pos.feature.customers
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -141,7 +142,7 @@ private fun CustomerList(rows: List<CustomerEntity>, onRowClick: (CustomerEntity
                 headlineContent = { Text(customer.name) },
                 supportingContent = { Text("${customer.code} · ${customer.address.orEmpty()}") },
                 trailingContent = { BalanceText(customer.balance) },
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier.fillMaxWidth().clickable { onRowClick(customer) },
             )
         }
     }

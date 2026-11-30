@@ -79,6 +79,43 @@ fun ReportDetailRoute(
                 },
             )
         },
+        bottomBar = {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                PrimaryButton(
+                    text = stringResource(R.string.action_send),
+                    onClick = {
+                        scope.launch(Dispatchers.Default) {
+                            val doc = buildReportPrintDocument(context, report, uiState)
+                            val bitmap = TablePrintRenderer.render(context, doc)
+                            val uri = PdfExporter.export(context, bitmap, report.number)
+                            ShareSender.share(context, uri)
+                        }
+                    },
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                PrimaryButton(
+                    text = stringResource(R.string.action_print),
+                    onClick = {
+                        scope.launch(Dispatchers.Default) {
+                            val doc = buildReportPrintDocument(context, report, uiState)
+                            val bitmap = TablePrintRenderer.render(context, doc)
+                            dispatchPrint(context, printSettings, report.number, bitmap)
+                        }
+                    },
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                PrimaryButton(
+                    text = stringResource(R.string.action_delete),
+                    onClick = { showDeleteConfirm = true },
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
+        },
     ) { padding ->
         Column(
             modifier = Modifier
@@ -98,7 +135,13 @@ fun ReportDetailRoute(
                 Text("${stringResource(R.string.report_end_date)} : ${uiState.endDate?.formatDate() ?: stringResource(R.string.report_filter_all)}")
             }
 
-            Column(modifier = Modifier.padding(top = 16.dp).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(
+                modifier = Modifier
+                    .padding(top = 16.dp)
+                    .fillMaxWidth()
+                    .weight(1f),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
                 when (report.type) {
                     ReportType.SALES -> {
                         val columns = listOf(

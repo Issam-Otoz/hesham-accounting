@@ -41,7 +41,7 @@ import com.hesham.pos.core.database.entities.SalesInvoiceLineEntity
         DocumentSequenceEntity::class,
         EntityCodeSequenceEntity::class,
     ],
-    version = 1,
+    version = 2,
     exportSchema = true,
 )
 @TypeConverters(MoneyConverters::class, InstantConverters::class, ReportTypeConverters::class)

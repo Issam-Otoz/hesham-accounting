@@ -1,5 +1,6 @@
 package com.hesham.pos.feature.inventory
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -7,10 +8,14 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.ListItem
@@ -20,11 +25,15 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import com.hesham.pos.R
+import com.hesham.pos.core.database.entities.CategoryEntity
 import com.hesham.pos.core.database.entities.ItemEntity
 import com.hesham.pos.core.designsystem.components.DataTable
 import com.hesham.pos.core.designsystem.components.Pager
@@ -50,6 +59,8 @@ fun ItemListRoute(
         onNewItem = onNewItem,
         onItemClick = onItemClick,
         onQueryChange = viewModel::onQueryChange,
+        onCategoryFilterChange = viewModel::onCategoryFilterChange,
+        onStockFilterChange = viewModel::onStockFilterChange,
         onNextPage = viewModel::onNextPage,
         onPreviousPage = viewModel::onPreviousPage,
     )
@@ -63,6 +74,8 @@ fun ItemListScreen(
     onNewItem: () -> Unit,
     onItemClick: (Long) -> Unit,
     onQueryChange: (String) -> Unit,
+    onCategoryFilterChange: (Long?) -> Unit,
+    onStockFilterChange: (StockFilter) -> Unit,
     onNextPage: () -> Unit,
     onPreviousPage: () -> Unit,
 ) {
@@ -88,6 +101,30 @@ fun ItemListScreen(
                     onQueryChange = onQueryChange,
                     placeholder = stringResource(R.string.search_hint),
                 )
+            }
+
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(top = 12.dp),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                CategoryFilterField(
+                    categories = uiState.categories,
+                    selectedId = uiState.selectedCategoryId,
+                    onSelect = onCategoryFilterChange,
+                )
+            }
+
+            LazyRow(
+                modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                items(StockFilter.entries) { filter ->
+                    FilterChip(
+                        selected = uiState.stockFilter == filter,
+                        onClick = { onStockFilterChange(filter) },
+                        label = { Text(stringResource(stockFilterLabel(filter))) },
+                    )
+                }
             }
 
             Column(modifier = Modifier.weight(1f).padding(top = 16.dp)) {
@@ -143,8 +180,41 @@ private fun ItemList(rows: List<ItemEntity>, onRowClick: (ItemEntity) -> Unit) {
                 headlineContent = { Text(item.name) },
                 supportingContent = { Text("${item.code} · ${item.qtyOnHand}") },
                 trailingContent = { Text(item.avgCost.formatUsd()) },
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier.fillMaxWidth().clickable { onRowClick(item) },
             )
+        }
+    }
+}
+
+private fun stockFilterLabel(filter: StockFilter): Int = when (filter) {
+    StockFilter.ALL -> R.string.report_filter_all
+    StockFilter.IN_STOCK -> R.string.stock_filter_in_stock
+    StockFilter.OUT_OF_STOCK -> R.string.stock_filter_out_of_stock
+    StockFilter.LOW_STOCK -> R.string.stock_filter_low_stock
+}
+
+@Composable
+private fun CategoryFilterField(categories: List<CategoryEntity>, selectedId: Long?, onSelect: (Long?) -> Unit) {
+    var expanded by remember { mutableStateOf(false) }
+    val selectedName = categories.firstOrNull { it.id == selectedId }?.name ?: stringResource(R.string.report_filter_all)
+
+    Column {
+        FilterChip(
+            selected = selectedId != null,
+            onClick = { expanded = true },
+            label = { Text("${stringResource(R.string.items_column_category)}: $selectedName") },
+        )
+        DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.report_filter_all)) },
+                onClick = { onSelect(null); expanded = false },
+            )
+            categories.forEach { category ->
+                DropdownMenuItem(
+                    text = { Text(category.name) },
+                    onClick = { onSelect(category.id); expanded = false },
+                )
+            }
         }
     }
 }

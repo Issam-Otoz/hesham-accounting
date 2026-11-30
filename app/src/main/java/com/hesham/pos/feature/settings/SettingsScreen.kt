@@ -180,6 +180,7 @@ fun SettingsRoute(
                         value = uiState.oldPassword,
                         onValueChange = viewModel::onOldPasswordChange,
                         password = true,
+                        placeholder = stringResource(R.string.settings_old_password),
                         modifier = Modifier.fillMaxWidth(),
                     )
                 }
@@ -187,10 +188,21 @@ fun SettingsRoute(
                     value = uiState.newPassword,
                     onValueChange = viewModel::onNewPasswordChange,
                     password = true,
+                    placeholder = stringResource(R.string.settings_new_password),
                     modifier = Modifier.fillMaxWidth(),
                 )
+                if (uiState.isPinSet) {
+                    Text(
+                        stringResource(R.string.settings_password_clear_hint),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
                 if (uiState.passwordJustSet) {
                     Text(stringResource(R.string.settings_password_set), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+                if (uiState.passwordCleared) {
+                    Text(stringResource(R.string.settings_password_cleared), color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
                 if (uiState.passwordError) {
                     Text(stringResource(R.string.pin_gate_error), color = MaterialTheme.colorScheme.error)

@@ -30,6 +30,7 @@ data class SettingsUiState(
     val oldPassword: String = "",
     val newPassword: String = "",
     val passwordJustSet: Boolean = false,
+    val passwordCleared: Boolean = false,
     val passwordError: Boolean = false,
     val clearAllPassword: String = "",
     val clearAllError: Boolean = false,
@@ -40,6 +41,7 @@ private data class FormState(
     val oldPassword: String = "",
     val newPassword: String = "",
     val passwordJustSet: Boolean = false,
+    val passwordCleared: Boolean = false,
     val passwordError: Boolean = false,
     val clearAllPassword: String = "",
     val clearAllError: Boolean = false,
@@ -69,6 +71,7 @@ class SettingsViewModel @Inject constructor(
             oldPassword = form.oldPassword,
             newPassword = form.newPassword,
             passwordJustSet = form.passwordJustSet,
+            passwordCleared = form.passwordCleared,
             passwordError = form.passwordError,
             clearAllPassword = form.clearAllPassword,
             clearAllError = form.clearAllError,
@@ -90,24 +93,32 @@ class SettingsViewModel @Inject constructor(
         }
     }
 
-    fun onOldPasswordChange(value: String) = formState.update { it.copy(oldPassword = value, passwordError = false, passwordJustSet = false) }
-    fun onNewPasswordChange(value: String) = formState.update { it.copy(newPassword = value, passwordJustSet = false) }
+    fun onOldPasswordChange(value: String) = formState.update { it.copy(oldPassword = value, passwordError = false, passwordJustSet = false, passwordCleared = false) }
+    fun onNewPasswordChange(value: String) = formState.update { it.copy(newPassword = value, passwordJustSet = false, passwordCleared = false) }
 
-    /** First-time setup (no PIN yet) skips the old-password check — nothing to verify against. */
+    /**
+     * First-time setup (no PIN yet) skips the old-password check — nothing to verify against.
+     * Leaving the new-password field blank (with a correct old password, when one is already set) removes the PIN entirely.
+     */
     fun confirmPasswordChange() {
         val state = formState.value
-        if (state.newPassword.isBlank()) return
+        if (!pinManager.isPinSet() && state.newPassword.isBlank()) return
         if (pinManager.isPinSet() && !pinManager.verifyPin(state.oldPassword)) {
             formState.update { it.copy(passwordError = true) }
             return
         }
-        pinManager.setPin(state.newPassword)
-        formState.value = FormState(passwordJustSet = true)
+        if (state.newPassword.isBlank()) {
+            pinManager.clearPin()
+            formState.value = FormState(passwordCleared = true)
+        } else {
+            pinManager.setPin(state.newPassword)
+            formState.value = FormState(passwordJustSet = true)
+        }
     }
 
     fun onClearAllPasswordChange(value: String) = formState.update { it.copy(clearAllPassword = value, clearAllError = false) }
 
-    /** Wipes business data only (Room's own tables) — the PIN and app Settings are account-level config, not "data", and are left alone. */
+    /** Wipes business data (Room's own tables) and the admin PIN — "clear all data" is a full reset, not a partial one. */
     fun confirmClearAll() {
         val state = formState.value
         if (pinManager.isPinSet() && !pinManager.verifyPin(state.clearAllPassword)) {
@@ -116,6 +127,7 @@ class SettingsViewModel @Inject constructor(
         }
         viewModelScope.launch {
             withContext(Dispatchers.IO) { database.clearAllTables() }
+            pinManager.clearPin()
             formState.update { it.copy(cleared = true) }
         }
     }

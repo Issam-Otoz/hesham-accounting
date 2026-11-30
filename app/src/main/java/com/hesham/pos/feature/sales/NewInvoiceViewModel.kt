@@ -171,6 +171,12 @@ class NewInvoiceViewModel @Inject constructor(
         applySplit(split)
     }
 
+    fun onCashSypButtonClick() {
+        val state = uiState.value
+        val split = PaymentSplitter.fillFullCashSyp(state.cartTotal, state.conversionRate)
+        applySplit(split)
+    }
+
     fun onConversionRateChange(value: String) {
         conversionRateInput.value = value
         recomputeManual()

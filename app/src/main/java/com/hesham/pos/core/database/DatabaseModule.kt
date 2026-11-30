@@ -16,7 +16,11 @@ object DatabaseModule {
     @Provides
     @Singleton
     fun provideAppDatabase(@ApplicationContext context: Context): AppDatabase =
-        Room.databaseBuilder(context, AppDatabase::class.java, "hesham.db").build()
+        // Pre-release, no shipped schema to preserve yet — destructive fallback instead of
+        // hand-written Migrations for each in-development schema bump (see AppDatabase's version history).
+        Room.databaseBuilder(context, AppDatabase::class.java, "hesham.db")
+            .fallbackToDestructiveMigration(true)
+            .build()
 
     @Provides
     fun provideCustomerDao(database: AppDatabase) = database.customerDao()

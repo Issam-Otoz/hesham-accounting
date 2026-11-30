@@ -21,6 +21,10 @@ object PaymentSplitter {
 
     fun fillFullDebt(total: Money): Split = Split(debtUsd = total)
 
+    /** No-op (empty split) if no conversion rate has been entered yet — SYP stays locked. */
+    fun fillFullCashSyp(total: Money, conversionRate: Money?): Split =
+        if (isSypEditable(conversionRate)) Split(cashSyp = total * conversionRate!!.amount) else Split()
+
     /**
      * Recomputes the split after the user manually edits [cashUsd] and/or [cashSyp];
      * [Split.debtUsd] always absorbs whatever remains of [total].

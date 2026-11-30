@@ -82,9 +82,9 @@ fun ReceiptEditRoute(
             }
             LabeledField(label = stringResource(R.string.payment_cash_syp)) {
                 AppTextField(
-                    value = uiState.amountSyp.amount.toPlainString(),
-                    onValueChange = {},
-                    enabled = false,
+                    value = uiState.sypAmountInput,
+                    onValueChange = viewModel::onSypAmountChange,
+                    enabled = uiState.isSypEnabled,
                     numeric = true,
                     modifier = Modifier.fillMaxWidth(),
                 )

@@ -5,6 +5,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.navigation.toRoute
 import com.hesham.pos.core.database.entities.ReceiptEntity
+import com.hesham.pos.core.database.entities.fullPhoneNumber
 import com.hesham.pos.feature.customers.CustomersRepository
 import com.hesham.pos.navigation.ReceiptSuccess
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -18,6 +19,7 @@ import kotlinx.coroutines.launch
 data class ReceiptSuccessUiState(
     val receipt: ReceiptEntity? = null,
     val customerName: String = "",
+    val customerPhone: String? = null,
 )
 
 @HiltViewModel
@@ -35,8 +37,8 @@ class ReceiptSuccessViewModel @Inject constructor(
     init {
         viewModelScope.launch {
             val receipt = receiptsRepository.getByNumber(receiptNumber) ?: return@launch
-            val customerName = customersRepository.getById(receipt.customerId)?.name.orEmpty()
-            _uiState.value = ReceiptSuccessUiState(receipt, customerName)
+            val customer = customersRepository.getById(receipt.customerId)
+            _uiState.value = ReceiptSuccessUiState(receipt, customer?.name.orEmpty(), customer?.fullPhoneNumber())
         }
     }
 }

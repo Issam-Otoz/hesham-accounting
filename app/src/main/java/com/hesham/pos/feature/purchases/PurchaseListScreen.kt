@@ -1,5 +1,6 @@
 package com.hesham.pos.feature.purchases
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -40,6 +41,7 @@ import com.hesham.pos.core.ui.rememberIsExpandedWidth
 fun PurchaseListRoute(
     onBack: () -> Unit,
     onNewPurchase: () -> Unit,
+    onRowClick: (Long) -> Unit,
     viewModel: PurchaseListViewModel = hiltViewModel(),
 ) {
     val uiState by viewModel.uiState.collectAsState()
@@ -82,7 +84,7 @@ fun PurchaseListRoute(
                         TableColumn(stringResource(R.string.purchases_column_net_total)) { Text(it.invoiceTotal.formatUsd()) },
                         TableColumn(stringResource(R.string.purchases_column_date)) { Text(it.date.formatDate()) },
                     )
-                    DataTable(columns = columns, rows = uiState.pageRows)
+                    DataTable(columns = columns, rows = uiState.pageRows, onRowClick = { onRowClick(it.lineId) })
                 } else {
                     LazyColumn {
                         items(uiState.pageRows) { row ->
@@ -90,7 +92,9 @@ fun PurchaseListRoute(
                                 headlineContent = { Text(row.itemName) },
                                 supportingContent = { Text("${row.purchaseNumber} · ${row.itemCode}") },
                                 trailingContent = { Text(row.lineTotal.formatUsd()) },
-                                modifier = Modifier.fillMaxWidth(),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clickable { onRowClick(row.lineId) },
                             )
                         }
                     }

@@ -102,7 +102,11 @@ fun SalesInvoiceListRoute(
 private fun InvoiceBalanceText(balance: Money) {
     Text(
         text = balance.formatUsd(),
-        color = if (balance > Money.ZERO) BalanceDebt else BalanceCredit,
+        color = when {
+            balance > Money.ZERO -> BalanceDebt
+            balance < Money.ZERO -> BalanceCredit
+            else -> MaterialTheme.colorScheme.onSurface
+        },
         style = MaterialTheme.typography.bodyMedium,
     )
 }

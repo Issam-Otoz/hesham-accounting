@@ -80,7 +80,7 @@ fun ReceiptSuccessRoute(
                     val doc = buildReceiptPrintDocument(context, receipt, uiState.customerName)
                     val bitmap = ReceiptPrintRenderer.render(context, doc)
                     val uri = PdfExporter.export(context, bitmap, receipt.number)
-                    ShareSender.share(context, uri)
+                    ShareSender.shareToContact(context, uri, uiState.customerPhone)
                 }
             }
         },

@@ -40,12 +40,13 @@ class CustomersRepository @Inject constructor(
         return "0C${next.toString().padStart(4, '0')}"
     }
 
-    suspend fun create(name: String, phone: String?, address: String?, priceLevel: Int): Long {
+    suspend fun create(name: String, phoneCountryCode: String?, phone: String?, address: String?, priceLevel: Int): Long {
         val code = entityCodeSequenceDao.nextCode(EntityCodeSequenceEntity.CUSTOMER, "0C")
         return customerDao.insert(
             CustomerEntity(
                 code = code,
                 name = name,
+                phoneCountryCode = phoneCountryCode,
                 phone = phone,
                 address = address,
                 priceLevel = priceLevel,
@@ -56,8 +57,17 @@ class CustomersRepository @Inject constructor(
         )
     }
 
-    suspend fun update(customer: CustomerEntity, name: String, phone: String?, address: String?, priceLevel: Int) {
-        customerDao.update(customer.copy(name = name, phone = phone, address = address, priceLevel = priceLevel))
+    suspend fun update(
+        customer: CustomerEntity,
+        name: String,
+        phoneCountryCode: String?,
+        phone: String?,
+        address: String?,
+        priceLevel: Int,
+    ) {
+        customerDao.update(
+            customer.copy(name = name, phoneCountryCode = phoneCountryCode, phone = phone, address = address, priceLevel = priceLevel),
+        )
     }
 
     suspend fun delete(customer: CustomerEntity) {

@@ -27,6 +27,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import com.hesham.pos.R
+import com.hesham.pos.core.database.entities.displayPhone
 import com.hesham.pos.core.designsystem.components.ConfirmDialog
 import com.hesham.pos.core.designsystem.components.PrimaryButton
 import com.hesham.pos.core.ui.formatDate
@@ -70,7 +71,7 @@ fun CustomerCardRoute(
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             CustomerField(stringResource(R.string.customer_field_name), customer.name)
-            CustomerField(stringResource(R.string.customer_field_phone), customer.phone.orEmpty())
+            CustomerField(stringResource(R.string.customer_field_phone), customer.displayPhone().orEmpty())
             CustomerField(stringResource(R.string.customer_field_level), levelLabel(customer.priceLevel))
             CustomerField(stringResource(R.string.customer_field_address), customer.address.orEmpty())
             CustomerField(

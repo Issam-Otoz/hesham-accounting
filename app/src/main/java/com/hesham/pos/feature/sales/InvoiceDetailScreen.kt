@@ -1,5 +1,6 @@
 package com.hesham.pos.feature.sales
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -11,6 +12,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -33,6 +35,10 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import com.hesham.pos.R
 import com.hesham.pos.core.designsystem.components.ConfirmDialog
 import com.hesham.pos.core.designsystem.components.PrimaryButton
+import com.hesham.pos.core.designsystem.theme.BalanceCredit
+import com.hesham.pos.core.designsystem.theme.BalanceDebt
+import com.hesham.pos.core.designsystem.theme.LabelPillBackground
+import com.hesham.pos.core.domain.Money
 import com.hesham.pos.core.printing.PdfExporter
 import com.hesham.pos.core.printing.PrintSettingsViewModel
 import com.hesham.pos.core.printing.ReceiptPrintRenderer
@@ -86,29 +92,51 @@ fun InvoiceDetailRoute(
             Text("${stringResource(R.string.invoice_detail_customer_label)} : ${uiState.customer?.name.orEmpty()}")
             Text("${stringResource(R.string.invoice_detail_date_label)} : ${invoice.date.formatDate()}")
 
-            Column(modifier = Modifier.padding(vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+            Column(modifier = Modifier.padding(vertical = 8.dp)) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .background(LabelPillBackground)
+                        .padding(vertical = 10.dp, horizontal = 4.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                ) {
                     Text(stringResource(R.string.invoice_line_column_item), style = MaterialTheme.typography.labelMedium)
                     Text(stringResource(R.string.invoice_line_column_price), style = MaterialTheme.typography.labelMedium)
                     Text(stringResource(R.string.invoice_line_column_qty), style = MaterialTheme.typography.labelMedium)
                     Text(stringResource(R.string.invoice_line_column_total), style = MaterialTheme.typography.labelMedium)
                 }
+                HorizontalDivider()
                 uiState.lines.forEach { line ->
-                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(vertical = 10.dp, horizontal = 4.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                    ) {
                         Text(uiState.items[line.itemId]?.name.orEmpty())
                         Text(line.unitPriceUsd.formatUsd())
                         Text("${line.qty}")
                         Text(line.lineTotalUsd.formatUsd())
                     }
+                    HorizontalDivider()
                 }
             }
 
-            Text("${stringResource(R.string.invoice_detail_total_usd)} : ${invoice.totalUsd.formatUsd()}")
-            Text("${stringResource(R.string.invoice_detail_conversion_rate)} : ${invoice.conversionRate.amount.toPlainString()}")
-            Text("${stringResource(R.string.invoice_detail_cash_usd)} : ${invoice.paidUsdCash.formatUsd()}")
-            Text("${stringResource(R.string.invoice_detail_cash_syp)} : ${invoice.paidSypCash.amount.toPlainString()}")
-            Text("${stringResource(R.string.payment_debt)} : ${invoice.debtUsd.formatUsd()}")
-            Text("${stringResource(R.string.invoice_detail_balance_after)} : ${invoice.balanceAfter.formatUsd()}")
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text("${stringResource(R.string.invoice_detail_total_usd)} : ${invoice.totalUsd.formatUsd()}")
+                Text("${stringResource(R.string.invoice_detail_conversion_rate)} : ${invoice.conversionRate.amount.toPlainString()}")
+                Text("${stringResource(R.string.invoice_detail_cash_usd)} : ${invoice.paidUsdCash.formatUsd()}")
+                Text("${stringResource(R.string.invoice_detail_cash_syp)} : ${invoice.paidSypCash.amount.toPlainString()}")
+                Text("${stringResource(R.string.payment_debt)} : ${invoice.debtUsd.formatUsd()}")
+                Text(
+                    text = "${stringResource(R.string.invoice_detail_balance_after)} : ${invoice.balanceAfter.formatUsd()}",
+                    color = when {
+                        invoice.balanceAfter > Money.ZERO -> BalanceDebt
+                        invoice.balanceAfter < Money.ZERO -> BalanceCredit
+                        else -> MaterialTheme.colorScheme.onSurface
+                    },
+                )
+            }
 
             Column(
                 modifier = Modifier

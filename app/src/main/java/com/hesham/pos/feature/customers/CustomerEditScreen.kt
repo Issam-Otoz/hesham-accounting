@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -76,7 +77,20 @@ fun CustomerEditRoute(
             }
 
             LabeledField(label = stringResource(R.string.customer_field_phone)) {
-                AppTextField(value = uiState.phone, onValueChange = viewModel::onPhoneChange, modifier = Modifier.fillMaxWidth())
+                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    AppTextField(
+                        value = uiState.phoneCountryCode,
+                        onValueChange = viewModel::onPhoneCountryCodeChange,
+                        numeric = true,
+                        modifier = Modifier.width(90.dp),
+                    )
+                    AppTextField(
+                        value = uiState.phone,
+                        onValueChange = viewModel::onPhoneChange,
+                        numeric = true,
+                        modifier = Modifier.weight(1f),
+                    )
+                }
             }
 
             LabeledField(label = stringResource(R.string.customer_field_address)) {
