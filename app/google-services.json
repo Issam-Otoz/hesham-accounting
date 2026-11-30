@@ -1,14 +1,13 @@
 {
-  "_comment": "PLACEHOLDER — replace this entire file with the real google-services.json downloaded from your Firebase project's console (Project settings > Your apps > Android app com.hesham.pos). Firebase sync will not work until this is replaced.",
   "project_info": {
-    "project_number": "000000000000",
-    "project_id": "hesham-pos-placeholder",
-    "storage_bucket": "hesham-pos-placeholder.appspot.com"
+    "project_number": "909833829469",
+    "project_id": "hesham-pos",
+    "storage_bucket": "hesham-pos.firebasestorage.app"
   },
   "client": [
     {
       "client_info": {
-        "mobilesdk_app_id": "1:000000000000:android:0000000000000000000000",
+        "mobilesdk_app_id": "1:909833829469:android:be850f74ec336b11e321b4",
         "android_client_info": {
           "package_name": "com.hesham.pos"
         }
@@ -16,7 +15,7 @@
       "oauth_client": [],
       "api_key": [
         {
-          "current_key": "PLACEHOLDER_API_KEY_REPLACE_ME"
+          "current_key": "AIzaSyCZ9MlfoTQDpZnApx_F89lHQwx0klrq8lI"
         }
       ],
       "services": {

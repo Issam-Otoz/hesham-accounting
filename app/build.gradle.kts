@@ -75,7 +75,7 @@ dependencies {
     implementation(libs.kotlinx.coroutines.play.services)
 
     implementation(platform(libs.firebase.bom))
-    implementation(libs.firebase.storage)
+    implementation(libs.firebase.database)
     implementation(libs.firebase.auth)
 
     implementation(libs.androidx.room.runtime)
