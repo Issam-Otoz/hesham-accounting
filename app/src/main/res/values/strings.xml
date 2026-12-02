@@ -136,6 +136,7 @@
     <string name="invoices_column_balance">الرصيد</string>
 
     <string name="invoice_detail_title">فاتورة مبيعات</string>
+    <string name="invoice_edit_title">تعديل فاتورة مبيعات</string>
     <string name="invoice_detail_number_label">رقم الفاتورة</string>
     <string name="invoice_detail_customer_label">العميل</string>
     <string name="invoice_detail_date_label">التاريخ</string>
@@ -204,7 +205,6 @@
     <string name="purchase_detail_title">فاتورة مشتريات</string>
     <string name="purchase_edit_title">تعديل فاتورة مشتريات</string>
     <string name="purchase_detail_invoice_number">رقم الفاتورة</string>
-    <string name="purchase_not_latest_warning">لا يمكن تعديل أو حذف هذه الفاتورة لوجود فواتير مشتريات أحدث لنفس القطعة</string>
 
     <string name="reports_overview">نظرة عامة</string>
     <string name="overview_total_sales">إجمالي المبيعات</string>
@@ -252,6 +252,8 @@
     <string name="settings_enter_password">ادخل كلمة المرور</string>
     <string name="action_clear">مسح</string>
     <string name="settings_data_cleared">تم مسح كافة البيانات</string>
+    <string name="settings_clear_all_confirm_title">مسح كافة البيانات</string>
+    <string name="settings_clear_all_confirm_message">سيتم حذف جميع البيانات نهائياً ولا يمكن التراجع عن هذا الإجراء. هل أنت متأكد؟</string>
     <string name="settings_sync_title">المزامنة</string>
     <string name="settings_sync_push">رفع</string>
     <string name="settings_sync_pull">تنزيل</string>
@@ -274,6 +276,7 @@
     <string name="cash_box_column_balance">الصندوق بعد الحركة</string>
     <string name="cash_box_type_deposit">دفعة</string>
     <string name="cash_box_type_sales_invoice">فاتورة مبيعات</string>
+    <string name="cash_box_type_receipt">سند قبض</string>
 
     <string name="new_deposit_title">حركة جديدة</string>
     <string name="new_deposit_reference_number">رقم الفاتورة</string>
@@ -282,4 +285,7 @@
 
     <string name="deposit_success_title">تم الاضافة بنجاح</string>
     <string name="deposit_success_number">دفعة %1$s</string>
+    <string name="deposit_detail_title">تفاصيل الدفعة</string>
+    <string name="deposit_detail_number">رقم الدفعة</string>
+    <string name="deposit_edit_title">تعديل الدفعة</string>
 </resources>

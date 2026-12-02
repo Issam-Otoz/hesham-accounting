@@ -26,6 +26,8 @@ sealed interface Route
 @Serializable data object CashBox : Route
 @Serializable data object NewDeposit : Route
 @Serializable data class DepositSuccess(val depositNumber: String) : Route
+@Serializable data class DepositDetail(val depositId: Long) : Route
+@Serializable data class DepositEdit(val depositId: Long) : Route
 
 @Serializable data object Customers : Route
 @Serializable data class CustomerCard(val id: Long) : Route
@@ -40,6 +42,7 @@ sealed interface Route
 
 @Serializable data object SalesInvoices : Route
 @Serializable data class InvoiceDetail(val invoiceId: Long) : Route
+@Serializable data class InvoiceEdit(val invoiceId: Long) : Route
 
 /** Nested graph for the multi-step new-invoice wizard; all sub-screens share [NewInvoiceGraph]'s ViewModel. */
 @Serializable data object NewInvoiceGraph : Route

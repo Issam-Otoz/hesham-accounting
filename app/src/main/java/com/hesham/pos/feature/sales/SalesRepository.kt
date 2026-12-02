@@ -12,6 +12,7 @@ import com.hesham.pos.core.database.entities.SalesInvoiceLineEntity
 import com.hesham.pos.core.domain.BalanceCalculator
 import com.hesham.pos.core.domain.DocumentType
 import com.hesham.pos.core.domain.Money
+import com.hesham.pos.core.domain.PaymentSplitter
 import com.hesham.pos.core.notifications.LowStockNotifier
 import java.time.Instant
 import java.time.LocalDate
@@ -31,6 +32,8 @@ class SalesRepository @Inject constructor(
     fun search(query: String): Flow<List<SalesInvoiceEntity>> = salesInvoiceDao.search(query)
 
     suspend fun getById(id: Long): SalesInvoiceEntity? = salesInvoiceDao.getById(id)
+
+    fun observeById(id: Long): Flow<SalesInvoiceEntity?> = salesInvoiceDao.observeById(id)
 
     suspend fun getByNumber(number: String): SalesInvoiceEntity? = salesInvoiceDao.getByNumber(number)
 
@@ -92,6 +95,36 @@ class SalesRepository @Inject constructor(
 
         lowStockItems.forEach { lowStockNotifier.notifyLowStock(it) }
         return number
+    }
+
+    /**
+     * Edits only an invoice's payment split (items/qty stay as sold, same as Purchase/Receipt
+     * edit's scope) — designer note: invoice detail needs تعديل same as the other document types.
+     * Reverses the old debt's balance effect and reapplies the recomputed one, same pattern as
+     * [ReceiptsRepository.updateReceipt][com.hesham.pos.feature.receipts.ReceiptsRepository.updateReceipt].
+     */
+    suspend fun updateInvoice(
+        invoice: SalesInvoiceEntity,
+        conversionRate: Money,
+        paidUsdCash: Money,
+        paidSypCash: Money,
+    ): Boolean = database.withTransaction {
+        val customer = customerDao.getById(invoice.customerId) ?: return@withTransaction false
+        val balanceWithoutOld = BalanceCalculator.afterReceipt(customer.balance, invoice.debtUsd)
+        val newDebtUsd = PaymentSplitter.manualEntry(invoice.totalUsd, paidUsdCash, paidSypCash, conversionRate).debtUsd
+        val newBalance = BalanceCalculator.afterInvoice(balanceWithoutOld, newDebtUsd)
+
+        salesInvoiceDao.update(
+            invoice.copy(
+                conversionRate = conversionRate,
+                paidUsdCash = paidUsdCash,
+                paidSypCash = paidSypCash,
+                debtUsd = newDebtUsd,
+                balanceAfter = newBalance,
+            ),
+        )
+        customerDao.updateBalance(invoice.customerId, newBalance)
+        true
     }
 
     /** Reverses the stock and balance effects of [createInvoice] before deleting the invoice. */

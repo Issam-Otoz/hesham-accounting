@@ -134,6 +134,7 @@ fun SettingsRoute(
 
     var showPushConfirm by remember { mutableStateOf(false) }
     var showPullConfirm by remember { mutableStateOf(false) }
+    var showClearAllConfirm by remember { mutableStateOf(false) }
 
     fun pushToFirebase() {
         scope.launch {
@@ -265,7 +266,7 @@ fun SettingsRoute(
                     Text(stringResource(R.string.pin_gate_error), color = MaterialTheme.colorScheme.error)
                 }
                 Button(
-                    onClick = viewModel::confirmClearAll,
+                    onClick = { showClearAllConfirm = true },
                     modifier = Modifier.fillMaxWidth(),
                     colors = ButtonDefaults.buttonColors(containerColor = Danger),
                 ) {
@@ -358,6 +359,20 @@ fun SettingsRoute(
                 pullFromFirebase()
             },
             onDismiss = { showPullConfirm = false },
+        )
+    }
+
+    if (showClearAllConfirm) {
+        ConfirmDialog(
+            title = stringResource(R.string.settings_clear_all_confirm_title),
+            message = stringResource(R.string.settings_clear_all_confirm_message),
+            confirmLabel = stringResource(R.string.action_clear),
+            cancelLabel = stringResource(R.string.action_cancel),
+            onConfirm = {
+                showClearAllConfirm = false
+                viewModel.confirmClearAll()
+            },
+            onDismiss = { showClearAllConfirm = false },
         )
     }
 }

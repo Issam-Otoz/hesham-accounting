@@ -187,42 +187,6 @@ fun ReportDetailRoute(
                     }
                 }
             }
-
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(top = 24.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
-            ) {
-                PrimaryButton(
-                    text = stringResource(R.string.action_send),
-                    onClick = {
-                        scope.launch(Dispatchers.Default) {
-                            val doc = buildReportPrintDocument(context, report, uiState)
-                            val bitmap = TablePrintRenderer.render(context, doc)
-                            val uri = PdfExporter.export(context, bitmap, report.number)
-                            ShareSender.share(context, uri)
-                        }
-                    },
-                    modifier = Modifier.fillMaxWidth(),
-                )
-                PrimaryButton(
-                    text = stringResource(R.string.action_print),
-                    onClick = {
-                        scope.launch(Dispatchers.Default) {
-                            val doc = buildReportPrintDocument(context, report, uiState)
-                            val bitmap = TablePrintRenderer.render(context, doc)
-                            dispatchPrint(context, printSettings, report.number, bitmap)
-                        }
-                    },
-                    modifier = Modifier.fillMaxWidth(),
-                )
-                PrimaryButton(
-                    text = stringResource(R.string.action_delete),
-                    onClick = { showDeleteConfirm = true },
-                    modifier = Modifier.fillMaxWidth(),
-                )
-            }
         }
     }
 

@@ -12,7 +12,6 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
@@ -86,17 +85,9 @@ fun PurchaseEditRoute(
                 DatePickerField(date = uiState.date, onDateChange = viewModel::onDateChange, modifier = Modifier.fillMaxWidth())
             }
 
-            if (!uiState.isLatest) {
-                Text(
-                    text = stringResource(R.string.purchase_not_latest_warning),
-                    color = MaterialTheme.colorScheme.error,
-                )
-            }
-
             PrimaryButton(
                 text = stringResource(R.string.action_save),
                 onClick = viewModel::onSave,
-                enabled = uiState.isLatest,
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(top = 16.dp),

@@ -5,6 +5,7 @@ import androidx.room.Delete
 import androidx.room.Insert
 import androidx.room.Query
 import androidx.room.Transaction
+import androidx.room.Update
 import com.hesham.pos.core.database.entities.SalesInvoiceEntity
 import com.hesham.pos.core.database.entities.SalesInvoiceLineEntity
 import kotlinx.coroutines.flow.Flow
@@ -28,8 +29,14 @@ interface SalesInvoiceDao {
     @Delete
     suspend fun delete(invoice: SalesInvoiceEntity)
 
+    @Update
+    suspend fun update(invoice: SalesInvoiceEntity)
+
     @Query("SELECT * FROM sales_invoices WHERE id = :id")
     suspend fun getById(id: Long): SalesInvoiceEntity?
+
+    @Query("SELECT * FROM sales_invoices WHERE id = :id")
+    fun observeById(id: Long): Flow<SalesInvoiceEntity?>
 
     @Query("SELECT * FROM sales_invoices WHERE number = :number")
     suspend fun getByNumber(number: String): SalesInvoiceEntity?

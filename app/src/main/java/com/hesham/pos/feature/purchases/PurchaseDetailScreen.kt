@@ -12,7 +12,6 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
@@ -77,14 +76,6 @@ fun PurchaseDetailRoute(
             Text("${stringResource(R.string.purchases_column_total)} : ${(detail.line.unitCost * detail.line.qty.toBigDecimal()).formatUsd()}")
             Text("${stringResource(R.string.purchases_column_date)} : ${detail.invoice.date.formatDate()}")
 
-            if (!detail.isLatest) {
-                Text(
-                    text = stringResource(R.string.purchase_not_latest_warning),
-                    color = MaterialTheme.colorScheme.error,
-                    modifier = Modifier.padding(top = 8.dp),
-                )
-            }
-
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -94,13 +85,11 @@ fun PurchaseDetailRoute(
                 PrimaryButton(
                     text = stringResource(R.string.action_edit),
                     onClick = { onEdit(detail.line.id) },
-                    enabled = detail.isLatest,
                     modifier = Modifier.fillMaxWidth(),
                 )
                 PrimaryButton(
                     text = stringResource(R.string.action_delete),
                     onClick = { showDeleteConfirm = true },
-                    enabled = detail.isLatest,
                     modifier = Modifier.fillMaxWidth(),
                 )
             }

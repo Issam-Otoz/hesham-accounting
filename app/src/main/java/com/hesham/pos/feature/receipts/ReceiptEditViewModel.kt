@@ -61,47 +61,30 @@ class ReceiptEditViewModel @Inject constructor(
         }
     }
 
+    /**
+     * [amountUsd] and [amountSyp] are independent, additive cash amounts — editing one no longer
+     * overwrites the other (client feedback: both currencies can be paid at once).
+     */
     fun onAmountChange(value: String) {
-        _uiState.update { state ->
-            val rate = state.conversionRateInput.toMoneyOrNull()
-            val syp = if (PaymentSplitter.isSypEditable(rate)) {
-                ((value.toMoneyOrNull() ?: Money.ZERO) * rate!!.amount).amount.toPlainString()
-            } else {
-                state.sypAmountInput
-            }
-            state.copy(amountInput = value, sypAmountInput = syp)
-        }
+        _uiState.update { it.copy(amountInput = value) }
     }
 
     fun onConversionRateChange(value: String) {
         _uiState.update { state ->
-            val rate = value.toMoneyOrNull()
-            val syp = if (PaymentSplitter.isSypEditable(rate)) {
-                ((state.amountInput.toMoneyOrNull() ?: Money.ZERO) * rate!!.amount).amount.toPlainString()
-            } else {
-                ""
-            }
+            val syp = if (PaymentSplitter.isSypEditable(value.toMoneyOrNull())) state.sypAmountInput else ""
             state.copy(conversionRateInput = value, sypAmountInput = syp)
         }
     }
 
     fun onSypAmountChange(value: String) {
-        _uiState.update { state ->
-            val rate = state.conversionRateInput.toMoneyOrNull()
-            val usd = if (PaymentSplitter.isSypEditable(rate)) {
-                ((value.toMoneyOrNull() ?: Money.ZERO) / rate!!).amount.toPlainString()
-            } else {
-                state.amountInput
-            }
-            state.copy(sypAmountInput = value, amountInput = usd)
-        }
+        _uiState.update { it.copy(sypAmountInput = value) }
     }
 
     fun onSave() {
         val state = _uiState.value
         val receipt = state.receipt ?: return
         viewModelScope.launch {
-            receiptsRepository.updateReceipt(receipt, state.amountUsd, state.conversionRate)
+            receiptsRepository.updateReceipt(receipt, state.amountUsd, state.conversionRate, state.amountSyp)
             _uiState.update { it.copy(saved = true) }
         }
     }

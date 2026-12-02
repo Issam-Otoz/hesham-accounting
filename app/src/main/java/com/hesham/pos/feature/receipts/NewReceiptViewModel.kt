@@ -79,30 +79,24 @@ class NewReceiptViewModel @Inject constructor(
         selectedCustomer.value = customer
     }
 
+    /**
+     * [amountUsd] and [amountSyp] are independent, additive cash amounts — the customer can pay
+     * part in USD cash and part in SYP cash at once (client feedback), so editing one no longer
+     * overwrites the other; [conversionRate] only gates/converts the SYP portion.
+     */
     fun onAmountChange(value: String) {
         amountInput.value = value
-        val rate = conversionRateInput.value.toMoneyOrNull()
-        if (PaymentSplitter.isSypEditable(rate)) {
-            sypAmountInput.value = ((value.toMoneyOrNull() ?: Money.ZERO) * rate!!.amount).amount.toPlainString()
-        }
     }
 
     fun onConversionRateChange(value: String) {
         conversionRateInput.value = value
-        val rate = value.toMoneyOrNull()
-        sypAmountInput.value = if (PaymentSplitter.isSypEditable(rate)) {
-            ((amountInput.value.toMoneyOrNull() ?: Money.ZERO) * rate!!.amount).amount.toPlainString()
-        } else {
-            ""
+        if (!PaymentSplitter.isSypEditable(value.toMoneyOrNull())) {
+            sypAmountInput.value = ""
         }
     }
 
     fun onSypAmountChange(value: String) {
         sypAmountInput.value = value
-        val rate = conversionRateInput.value.toMoneyOrNull()
-        if (PaymentSplitter.isSypEditable(rate)) {
-            amountInput.value = ((value.toMoneyOrNull() ?: Money.ZERO) / rate!!).amount.toPlainString()
-        }
     }
 
     fun confirmReceipt() {
@@ -113,6 +107,7 @@ class NewReceiptViewModel @Inject constructor(
                 customerId = customerId,
                 amountUsd = state.amountUsd,
                 conversionRate = state.conversionRate ?: Money.ZERO,
+                amountSyp = state.amountSyp,
             )
             createdReceiptNumber.value = number
         }

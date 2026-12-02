@@ -1,9 +1,7 @@
 package com.hesham.pos.feature.sales
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -12,7 +10,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -34,10 +31,11 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import com.hesham.pos.R
 import com.hesham.pos.core.designsystem.components.ConfirmDialog
+import com.hesham.pos.core.designsystem.components.DataTable
 import com.hesham.pos.core.designsystem.components.PrimaryButton
+import com.hesham.pos.core.designsystem.components.TableColumn
 import com.hesham.pos.core.designsystem.theme.BalanceCredit
 import com.hesham.pos.core.designsystem.theme.BalanceDebt
-import com.hesham.pos.core.designsystem.theme.LabelPillBackground
 import com.hesham.pos.core.domain.Money
 import com.hesham.pos.core.printing.PdfExporter
 import com.hesham.pos.core.printing.PrintSettingsViewModel
@@ -53,6 +51,7 @@ import kotlinx.coroutines.launch
 @Composable
 fun InvoiceDetailRoute(
     onBack: () -> Unit,
+    onEdit: (Long) -> Unit,
     viewModel: InvoiceDetailViewModel = hiltViewModel(),
     printSettingsViewModel: PrintSettingsViewModel = hiltViewModel(),
 ) {
@@ -92,35 +91,19 @@ fun InvoiceDetailRoute(
             Text("${stringResource(R.string.invoice_detail_customer_label)} : ${uiState.customer?.name.orEmpty()}")
             Text("${stringResource(R.string.invoice_detail_date_label)} : ${invoice.date.formatDate()}")
 
-            Column(modifier = Modifier.padding(vertical = 8.dp)) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .background(LabelPillBackground)
-                        .padding(vertical = 10.dp, horizontal = 4.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                ) {
-                    Text(stringResource(R.string.invoice_line_column_item), style = MaterialTheme.typography.labelMedium)
-                    Text(stringResource(R.string.invoice_line_column_price), style = MaterialTheme.typography.labelMedium)
-                    Text(stringResource(R.string.invoice_line_column_qty), style = MaterialTheme.typography.labelMedium)
-                    Text(stringResource(R.string.invoice_line_column_total), style = MaterialTheme.typography.labelMedium)
-                }
-                HorizontalDivider()
-                uiState.lines.forEach { line ->
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(vertical = 10.dp, horizontal = 4.dp),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                    ) {
-                        Text(uiState.items[line.itemId]?.name.orEmpty())
-                        Text(line.unitPriceUsd.formatUsd())
-                        Text("${line.qty}")
-                        Text(line.lineTotalUsd.formatUsd())
-                    }
-                    HorizontalDivider()
-                }
-            }
+            DataTable(
+                columns = listOf(
+                    TableColumn(stringResource(R.string.invoice_line_column_item)) {
+                        Text(uiState.items[it.itemId]?.name.orEmpty())
+                    },
+                    TableColumn(stringResource(R.string.invoice_line_column_price)) { Text(it.unitPriceUsd.formatUsd()) },
+                    TableColumn(stringResource(R.string.invoice_line_column_qty)) { Text("${it.qty}") },
+                    TableColumn(stringResource(R.string.invoice_line_column_total)) { Text(it.lineTotalUsd.formatUsd()) },
+                ),
+                rows = uiState.lines,
+                scrollable = false,
+                modifier = Modifier.padding(vertical = 8.dp),
+            )
 
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text("${stringResource(R.string.invoice_detail_total_usd)} : ${invoice.totalUsd.formatUsd()}")
@@ -170,6 +153,11 @@ fun InvoiceDetailRoute(
                             dispatchPrint(context, printSettings, invoice.number, bitmap)
                         }
                     },
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                PrimaryButton(
+                    text = stringResource(R.string.action_edit),
+                    onClick = { onEdit(invoice.id) },
                     modifier = Modifier.fillMaxWidth(),
                 )
                 PrimaryButton(

@@ -5,6 +5,7 @@ import com.hesham.pos.core.database.AppDatabase
 import com.hesham.pos.core.database.dao.DocumentSequenceDao
 import com.hesham.pos.core.database.dao.ItemDao
 import com.hesham.pos.core.database.dao.PurchaseInvoiceDao
+import com.hesham.pos.core.database.dao.SalesInvoiceDao
 import com.hesham.pos.core.database.entities.ItemEntity
 import com.hesham.pos.core.database.entities.PurchaseInvoiceEntity
 import com.hesham.pos.core.database.entities.PurchaseLineEntity
@@ -16,19 +17,13 @@ import java.time.ZoneId
 import javax.inject.Inject
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 
-/**
- * [isLatest] is true only when this is the most-recently-dated purchase for [item] — editing or
- * deleting any earlier purchase would require replaying every weighted-average step since (the
- * running avgCost is overwritten in place with no historical snapshot kept per purchase), which
- * this simple moving-average costing model doesn't support. The UI disables edit/delete otherwise.
- */
 data class PurchaseLineDetail(
     val line: PurchaseLineEntity,
     val invoice: PurchaseInvoiceEntity,
     val item: ItemEntity,
-    val isLatest: Boolean,
 )
 
 class PurchasesRepository @Inject constructor(
@@ -36,6 +31,7 @@ class PurchasesRepository @Inject constructor(
     private val purchaseInvoiceDao: PurchaseInvoiceDao,
     private val documentSequenceDao: DocumentSequenceDao,
     private val itemDao: ItemDao,
+    private val salesInvoiceDao: SalesInvoiceDao,
 ) {
     /** Flattened per-line rows, newest first; the table itself is the detail view (no separate node exists). */
     fun observeRows(): Flow<List<PurchaseLineRow>> = combine(
@@ -84,53 +80,92 @@ class PurchasesRepository @Inject constructor(
         val line = purchaseInvoiceDao.getLineById(lineId) ?: return null
         val invoice = purchaseInvoiceDao.getById(line.purchaseId) ?: return null
         val item = itemDao.getById(line.itemId) ?: return null
-        val isLatest = purchaseInvoiceDao.latestLineIdForItem(line.itemId) == line.id
-        return PurchaseLineDetail(line, invoice, item, isLatest)
+        return PurchaseLineDetail(line, invoice, item)
     }
 
-    /** Only the most-recently-dated purchase for its item can be deleted — see [PurchaseLineDetail.isLatest]. */
+    /**
+     * Any purchase — not just the most recent — can now be edited/deleted (client feedback:
+     * "اجعلهن قابل للتعديل دوما"). [recomputeAvgCost] replays the item's full movement history
+     * afterward instead of the old incremental revert-then-reapply step, which only worked for the
+     * latest purchase.
+     */
     suspend fun deletePurchase(lineId: Long): Boolean = database.withTransaction {
         val line = purchaseInvoiceDao.getLineById(lineId) ?: return@withTransaction false
         val invoice = purchaseInvoiceDao.getById(line.purchaseId) ?: return@withTransaction false
         val item = itemDao.getById(line.itemId) ?: return@withTransaction false
-        if (purchaseInvoiceDao.latestLineIdForItem(line.itemId) != line.id) return@withTransaction false
 
-        val revertedAvgCost = reversedAvgCost(item, line)
-        itemDao.adjustQtyAndAvgCost(item.id, -line.qty, revertedAvgCost, Instant.now().toEpochMilli())
         purchaseInvoiceDao.deleteInvoice(invoice)
+        val newAvgCost = recomputeAvgCost(item)
+        itemDao.adjustQtyAndAvgCost(item.id, -line.qty, newAvgCost, Instant.now().toEpochMilli())
         true
     }
 
-    /** Only the most-recently-dated purchase for its item can be edited — see [PurchaseLineDetail.isLatest]. */
     suspend fun updatePurchase(lineId: Long, newQty: Int, newUnitCost: Money, newDate: Instant): Boolean =
         database.withTransaction {
             val line = purchaseInvoiceDao.getLineById(lineId) ?: return@withTransaction false
             val invoice = purchaseInvoiceDao.getById(line.purchaseId) ?: return@withTransaction false
             val item = itemDao.getById(line.itemId) ?: return@withTransaction false
-            if (purchaseInvoiceDao.latestLineIdForItem(line.itemId) != line.id) return@withTransaction false
 
-            val priorQty = item.qtyOnHand - line.qty
-            val revertedAvgCost = reversedAvgCost(item, line)
             val newLineTotal = newUnitCost * newQty.toBigDecimal()
-            val newTotalQty = priorQty + newQty
-            val newAvgCost = if (newTotalQty <= 0) {
-                newUnitCost
-            } else {
-                (revertedAvgCost * priorQty.toBigDecimal() + newLineTotal) / Money(BigDecimal(newTotalQty))
-            }
-
-            itemDao.update(item.copy(qtyOnHand = newTotalQty, avgCost = newAvgCost, lastMovementAt = newDate))
             purchaseInvoiceDao.updateInvoice(invoice.copy(date = newDate, totalCost = newLineTotal))
             purchaseInvoiceDao.updateLine(line.copy(qty = newQty, unitCost = newUnitCost))
+
+            val newAvgCost = recomputeAvgCost(item)
+            val newTotalQty = item.qtyOnHand - line.qty + newQty
+            itemDao.update(item.copy(qtyOnHand = newTotalQty, avgCost = newAvgCost, lastMovementAt = newDate))
             true
         }
 
-    /** Inverse of [createPurchase]'s weighted-average step; only meaningful when stock was positive before this purchase. */
-    private fun reversedAvgCost(item: ItemEntity, line: PurchaseLineEntity): Money {
-        val priorQty = item.qtyOnHand - line.qty
-        if (priorQty <= 0) return item.avgCost
-        val lineTotal = line.unitCost * line.qty.toBigDecimal()
-        return (item.avgCost * item.qtyOnHand.toBigDecimal() - lineTotal) / Money(BigDecimal(priorQty))
+    /**
+     * Recomputes [ItemEntity.avgCost] from scratch by replaying every purchase for [item]
+     * chronologically, tracking qty-on-hand through interleaved sales (a sale draws down qty but
+     * doesn't itself change avgCost, same as [createPurchase]'s running weighted average). This is
+     * what makes editing/deleting *any* purchase safe, not just the latest one.
+     *
+     * Approximation: [ItemEntity.openingQty]'s own cost basis isn't separately recorded anywhere
+     * (only the live, continuously-overwritten avgCost is, and this function's whole point is that
+     * value is no longer trustworthy once a historical purchase changes) — it's folded into the
+     * replay at the *oldest* purchase's unit cost as a reasonable stand-in, not a recovered
+     * historical fact. Items with zero purchases never reach here: with 0-1 purchases, editing
+     * already worked as before this change.
+     */
+    private suspend fun recomputeAvgCost(item: ItemEntity): Money {
+        val purchaseLines = purchaseInvoiceDao.observeLinesForItem(item.id).first()
+        val purchases = purchaseLines.mapNotNull { line ->
+            val invoice = purchaseInvoiceDao.getById(line.purchaseId) ?: return@mapNotNull null
+            Movement.Purchase(invoice.date, line.qty, line.unitCost)
+        }
+        if (purchases.isEmpty()) return item.avgCost
+
+        val saleLines = salesInvoiceDao.observeLinesForItem(item.id).first()
+        val sales = saleLines.mapNotNull { line ->
+            val invoice = salesInvoiceDao.getById(line.invoiceId) ?: return@mapNotNull null
+            Movement.Sale(invoice.date, line.qty)
+        }
+
+        val oldestPurchaseCost = purchases.minBy { it.date }.unitCost
+        var qty = item.openingQty
+        var avgCost = oldestPurchaseCost
+        (purchases + sales).sortedBy { it.date }.forEach { movement ->
+            when (movement) {
+                is Movement.Purchase -> {
+                    val newQty = qty + movement.qty
+                    avgCost = if (newQty <= 0) {
+                        movement.unitCost
+                    } else {
+                        (avgCost * qty.toBigDecimal() + movement.unitCost * movement.qty.toBigDecimal()) / Money(BigDecimal(newQty))
+                    }
+                    qty = newQty
+                }
+                is Movement.Sale -> qty -= movement.qty
+            }
+        }
+        return avgCost
+    }
+
+    private sealed class Movement(val date: Instant) {
+        class Purchase(date: Instant, val qty: Int, val unitCost: Money) : Movement(date)
+        class Sale(date: Instant, val qty: Int) : Movement(date)
     }
 
     /** Receives one item: records a single-line purchase invoice, grows stock, and reweights avgCost. */

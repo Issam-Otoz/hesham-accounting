@@ -31,13 +31,19 @@ class ReceiptsRepository @Inject constructor(
 
     fun observeById(id: Long): Flow<ReceiptEntity?> = receiptDao.observeById(id)
 
-    /** Assigns a number, records the receipt, and applies it to the customer's balance/lastVisit. */
-    suspend fun createReceipt(customerId: Long, amountUsd: Money, conversionRate: Money): String =
+    /**
+     * Assigns a number, records the receipt, and applies it to the customer's balance/lastVisit.
+     * [amountUsd] and [amountSyp] are independent, additive cash amounts (client feedback: the
+     * customer may pay part in USD cash and part in SYP cash at once, not just one or the other) —
+     * [conversionRate] only converts the SYP portion into its USD-equivalent for the total credited.
+     */
+    suspend fun createReceipt(customerId: Long, amountUsd: Money, conversionRate: Money, amountSyp: Money = Money.ZERO): String =
         database.withTransaction {
             val now = Instant.now()
             val customer = requireNotNull(customerDao.getById(customerId)) { "Customer $customerId not found" }
             val number = documentSequenceDao.nextNumber(DocumentType.RECEIPT, LocalDate.now())
-            val newBalance = BalanceCalculator.afterReceipt(customer.balance, amountUsd)
+            val totalUsd = totalOf(amountUsd, amountSyp, conversionRate)
+            val newBalance = BalanceCalculator.afterReceipt(customer.balance, totalUsd)
 
             receiptDao.insert(
                 ReceiptEntity(
@@ -46,7 +52,7 @@ class ReceiptsRepository @Inject constructor(
                     date = now,
                     amountUsd = amountUsd,
                     conversionRate = conversionRate,
-                    amountSyp = amountUsd * conversionRate.amount,
+                    amountSyp = amountSyp,
                     balanceAfter = newBalance,
                 ),
             )
@@ -55,17 +61,19 @@ class ReceiptsRepository @Inject constructor(
         }
 
     /** Reverses the old balance effect and reapplies the new amount (designer note: receipt detail has تعديل). */
-    suspend fun updateReceipt(receipt: ReceiptEntity, amountUsd: Money, conversionRate: Money) {
+    suspend fun updateReceipt(receipt: ReceiptEntity, amountUsd: Money, conversionRate: Money, amountSyp: Money = Money.ZERO) {
         database.withTransaction {
             val customer = requireNotNull(customerDao.getById(receipt.customerId)) { "Customer ${receipt.customerId} not found" }
-            val balanceWithoutOld = BalanceCalculator.afterInvoice(customer.balance, receipt.amountUsd)
-            val newBalance = BalanceCalculator.afterReceipt(balanceWithoutOld, amountUsd)
+            val oldTotalUsd = totalOf(receipt.amountUsd, receipt.amountSyp, receipt.conversionRate)
+            val balanceWithoutOld = BalanceCalculator.afterInvoice(customer.balance, oldTotalUsd)
+            val newTotalUsd = totalOf(amountUsd, amountSyp, conversionRate)
+            val newBalance = BalanceCalculator.afterReceipt(balanceWithoutOld, newTotalUsd)
 
             receiptDao.update(
                 receipt.copy(
                     amountUsd = amountUsd,
                     conversionRate = conversionRate,
-                    amountSyp = amountUsd * conversionRate.amount,
+                    amountSyp = amountSyp,
                     balanceAfter = newBalance,
                 ),
             )
@@ -77,10 +85,15 @@ class ReceiptsRepository @Inject constructor(
     suspend fun deleteReceipt(receipt: ReceiptEntity) {
         database.withTransaction {
             customerDao.getById(receipt.customerId)?.let { customer ->
-                val restoredBalance = BalanceCalculator.afterInvoice(customer.balance, receipt.amountUsd)
+                val totalUsd = totalOf(receipt.amountUsd, receipt.amountSyp, receipt.conversionRate)
+                val restoredBalance = BalanceCalculator.afterInvoice(customer.balance, totalUsd)
                 customerDao.updateBalance(receipt.customerId, restoredBalance)
             }
             receiptDao.delete(receipt)
         }
     }
+
+    /** USD cash plus the SYP cash converted at [conversionRate] (guarded against a zero rate). */
+    private fun totalOf(amountUsd: Money, amountSyp: Money, conversionRate: Money): Money =
+        amountUsd + if (amountSyp > Money.ZERO && conversionRate > Money.ZERO) amountSyp / conversionRate else Money.ZERO
 }

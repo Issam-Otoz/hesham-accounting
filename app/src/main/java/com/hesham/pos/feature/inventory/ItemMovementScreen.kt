@@ -29,6 +29,8 @@ import com.hesham.pos.core.ui.formatUsd
 @Composable
 fun ItemMovementRoute(
     onBack: () -> Unit,
+    onInvoiceClick: (Long) -> Unit,
+    onPurchaseLineClick: (Long) -> Unit,
     viewModel: ItemMovementViewModel = hiltViewModel(),
 ) {
     val uiState by viewModel.uiState.collectAsState()
@@ -64,7 +66,17 @@ fun ItemMovementRoute(
                 TableColumn(stringResource(R.string.movement_column_qty)) { Text("${it.qty}") },
                 TableColumn(stringResource(R.string.movement_column_price)) { Text(it.price?.formatUsd().orEmpty()) },
             )
-            DataTable(columns = columns, rows = uiState.entries, modifier = Modifier.padding(top = 16.dp))
+            DataTable(
+                columns = columns,
+                rows = uiState.entries,
+                modifier = Modifier.padding(top = 16.dp),
+                onRowClick = {
+                    when (it) {
+                        is MovementEntry.SaleEntry -> onInvoiceClick(it.invoiceId)
+                        is MovementEntry.PurchaseEntry -> onPurchaseLineClick(it.lineId)
+                    }
+                },
+            )
         }
     }
 }

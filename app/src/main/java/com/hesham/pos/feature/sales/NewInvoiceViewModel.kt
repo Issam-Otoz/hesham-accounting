@@ -30,8 +30,8 @@ data class NewInvoiceUiState(
     val categories: List<CategoryEntity> = emptyList(),
     val selectedCategoryId: Long? = null,
     val allItems: List<ItemEntity> = emptyList(),
-    val cartQuantities: Map<Long, Int> = emptyMap(),
-    val cartPrices: Map<Long, Money> = emptyMap(),
+    val cartQtyInputs: Map<Long, String> = emptyMap(),
+    val cartPriceInputs: Map<Long, String> = emptyMap(),
     val conversionRateInput: String = "",
     val cashUsdInput: String = "",
     val cashSypInput: String = "",
@@ -41,11 +41,22 @@ data class NewInvoiceUiState(
     val itemsInSelectedCategory: List<ItemEntity>
         get() = if (selectedCategoryId == null) allItems else allItems.filter { it.categoryId == selectedCategoryId }
 
+    /** Qty text as typed — kept as a raw string (not round-tripped through Int) so manual editing
+     * doesn't fight the display, e.g. clearing the field to type a new value no longer snaps back
+     * to "0" mid-edit (client feedback). */
+    fun qtyInputFor(itemId: Long): String = cartQtyInputs[itemId] ?: "0"
+    fun qtyFor(itemId: Long): Int = cartQtyInputs[itemId]?.toIntOrNull() ?: 0
+
+    /** Price text as typed — same raw-string rationale as [qtyInputFor] (client feedback: the price
+     * field appeared to go blank while editing because every keystroke was immediately reformatted). */
+    fun priceInputFor(item: ItemEntity): String = cartPriceInputs[item.id] ?: defaultPriceFor(item).amount.toPlainString()
+    fun priceFor(item: ItemEntity): Money = cartPriceInputs[item.id]?.toMoneyOrNull() ?: defaultPriceFor(item)
+
     val cartLines: List<CartLine>
         get() = allItems.mapNotNull { item ->
-            val qty = cartQuantities[item.id] ?: 0
+            val qty = qtyFor(item.id)
             if (qty <= 0) return@mapNotNull null
-            CartLine(item, qty, cartPrices[item.id] ?: defaultPriceFor(item))
+            CartLine(item, qty, priceFor(item))
         }
 
     val cartTotal: Money get() = cartLines.fold(Money.ZERO) { acc, line -> acc + line.lineTotal }
@@ -76,8 +87,8 @@ class NewInvoiceViewModel @Inject constructor(
     private val customerSearchQuery = MutableStateFlow("")
     private val selectedCustomer = MutableStateFlow<CustomerEntity?>(null)
     private val selectedCategoryId = MutableStateFlow<Long?>(null)
-    private val cartQuantities = MutableStateFlow<Map<Long, Int>>(emptyMap())
-    private val cartPrices = MutableStateFlow<Map<Long, Money>>(emptyMap())
+    private val cartQtyInputs = MutableStateFlow<Map<Long, String>>(emptyMap())
+    private val cartPriceInputs = MutableStateFlow<Map<Long, String>>(emptyMap())
     private val conversionRateInput = MutableStateFlow("")
     private val cashUsdInput = MutableStateFlow("")
     private val cashSypInput = MutableStateFlow("")
@@ -94,7 +105,7 @@ class NewInvoiceViewModel @Inject constructor(
         Triple(query, results, selected)
     }
 
-    private val cartState = combine(allItems, categories, selectedCategoryId, cartQuantities, cartPrices) {
+    private val cartState = combine(allItems, categories, selectedCategoryId, cartQtyInputs, cartPriceInputs) {
             items, cats, categoryId, quantities, prices ->
         CartSnapshot(items, cats, categoryId, quantities, prices)
     }
@@ -119,8 +130,8 @@ class NewInvoiceViewModel @Inject constructor(
             categories = cart.categories,
             selectedCategoryId = cart.selectedCategoryId,
             allItems = cart.items,
-            cartQuantities = cart.quantities,
-            cartPrices = cart.prices,
+            cartQtyInputs = cart.quantities,
+            cartPriceInputs = cart.prices,
             conversionRateInput = payment.rate,
             cashUsdInput = payment.usd,
             cashSypInput = payment.syp,
@@ -142,19 +153,26 @@ class NewInvoiceViewModel @Inject constructor(
     }
 
     fun setQty(itemId: Long, qty: Int) {
-        cartQuantities.update { it + (itemId to qty.coerceAtLeast(0)) }
+        cartQtyInputs.update { it + (itemId to qty.coerceAtLeast(0).toString()) }
+    }
+
+    /** Raw manual edit of the qty text field — not clamped/parsed here, so typing (e.g. clearing
+     * the field to enter a new value) isn't fought by an immediate round-trip reformat. */
+    fun onQtyInputChange(itemId: Long, value: String) {
+        cartQtyInputs.update { it + (itemId to value) }
     }
 
     fun incrementQty(itemId: Long) {
-        setQty(itemId, (cartQuantities.value[itemId] ?: 0) + 1)
+        setQty(itemId, (cartQtyInputs.value[itemId]?.toIntOrNull() ?: 0) + 1)
     }
 
     fun decrementQty(itemId: Long) {
-        setQty(itemId, (cartQuantities.value[itemId] ?: 0) - 1)
+        setQty(itemId, (cartQtyInputs.value[itemId]?.toIntOrNull() ?: 0) - 1)
     }
 
-    fun setPrice(itemId: Long, price: Money) {
-        cartPrices.update { it + (itemId to price) }
+    /** Raw manual edit of the price text field — same rationale as [onQtyInputChange]. */
+    fun onPriceInputChange(itemId: Long, value: String) {
+        cartPriceInputs.update { it + (itemId to value) }
     }
 
     fun removeFromCart(itemId: Long) {
@@ -230,8 +248,8 @@ private data class CartSnapshot(
     val items: List<ItemEntity>,
     val categories: List<CategoryEntity>,
     val selectedCategoryId: Long?,
-    val quantities: Map<Long, Int>,
-    val prices: Map<Long, Money>,
+    val quantities: Map<Long, String>,
+    val prices: Map<Long, String>,
 )
 
 private data class PaymentInputSnapshot(

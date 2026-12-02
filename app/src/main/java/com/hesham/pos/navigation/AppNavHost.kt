@@ -15,8 +15,9 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.navigation
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
-import com.hesham.pos.core.domain.Money
 import com.hesham.pos.feature.cashbox.CashBoxListRoute
+import com.hesham.pos.feature.cashbox.DepositDetailRoute
+import com.hesham.pos.feature.cashbox.DepositEditRoute
 import com.hesham.pos.feature.cashbox.DepositSuccessScreen
 import com.hesham.pos.feature.cashbox.NewDepositScreen
 import com.hesham.pos.feature.cashbox.NewDepositViewModel
@@ -53,6 +54,7 @@ import com.hesham.pos.feature.reports.ReportListRoute
 import com.hesham.pos.feature.reports.ReportsHubScreen
 import com.hesham.pos.feature.sales.CartScreen
 import com.hesham.pos.feature.sales.InvoiceDetailRoute
+import com.hesham.pos.feature.sales.InvoiceEditRoute
 import com.hesham.pos.feature.sales.InvoiceSuccessRoute
 import com.hesham.pos.feature.sales.ItemsScreen
 import com.hesham.pos.feature.sales.NewInvoiceViewModel
@@ -221,8 +223,17 @@ fun AppNavHost(navController: NavHostController = rememberNavController()) {
                 onBack = back,
                 onAddMovement = { navController.navigate(NewDeposit) },
                 onInvoiceClick = { id -> navController.navigate(InvoiceDetail(id)) },
+                onDepositClick = { id -> navController.navigate(DepositDetail(id)) },
+                onReceiptClick = { id -> navController.navigate(ReceiptDetail(id)) },
             )
         }
+        composable<DepositDetail> {
+            DepositDetailRoute(
+                onBack = back,
+                onEdit = { id -> navController.navigate(DepositEdit(id)) },
+            )
+        }
+        composable<DepositEdit> { DepositEditRoute(onBack = back) }
         composable<NewDeposit> {
             val viewModel: NewDepositViewModel = hiltViewModel()
             val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -295,7 +306,13 @@ fun AppNavHost(navController: NavHostController = rememberNavController()) {
             )
         }
         composable<CategoryEdit> { CategoryEditRoute(onBack = back) }
-        composable<ItemMovement> { ItemMovementRoute(onBack = back) }
+        composable<ItemMovement> {
+            ItemMovementRoute(
+                onBack = back,
+                onInvoiceClick = { id -> navController.navigate(InvoiceDetail(id)) },
+                onPurchaseLineClick = { id -> navController.navigate(PurchaseDetail(id)) },
+            )
+        }
 
         composable<SalesInvoices> {
             SalesInvoiceListRoute(
@@ -303,7 +320,13 @@ fun AppNavHost(navController: NavHostController = rememberNavController()) {
                 onInvoiceClick = { id -> navController.navigate(InvoiceDetail(id)) },
             )
         }
-        composable<InvoiceDetail> { InvoiceDetailRoute(onBack = back) }
+        composable<InvoiceDetail> {
+            InvoiceDetailRoute(
+                onBack = back,
+                onEdit = { id -> navController.navigate(InvoiceEdit(id)) },
+            )
+        }
+        composable<InvoiceEdit> { InvoiceEditRoute(onBack = back) }
 
         navigation<NewInvoiceGraph>(startDestination = NewInvoicePickCustomer) {
             composable<NewInvoicePickCustomer> { entry ->
@@ -326,7 +349,8 @@ fun AppNavHost(navController: NavHostController = rememberNavController()) {
                     onSelectCategory = viewModel::selectCategory,
                     onIncrementQty = viewModel::incrementQty,
                     onDecrementQty = viewModel::decrementQty,
-                    onPriceChange = { itemId, text -> viewModel.setPrice(itemId, Money.of(text.ifBlank { "0" })) },
+                    onQtyChange = viewModel::onQtyInputChange,
+                    onPriceChange = viewModel::onPriceInputChange,
                     onFinish = { navController.navigate(NewInvoiceCart) },
                 )
             }
@@ -338,6 +362,7 @@ fun AppNavHost(navController: NavHostController = rememberNavController()) {
                     onBack = back,
                     onIncrementQty = viewModel::incrementQty,
                     onDecrementQty = viewModel::decrementQty,
+                    onQtyChange = viewModel::onQtyInputChange,
                     onRemove = viewModel::removeFromCart,
                     onPay = { navController.navigate(NewInvoicePayment) },
                 )

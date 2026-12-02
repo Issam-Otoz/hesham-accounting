@@ -61,10 +61,23 @@ object ReceiptPrintRenderer {
         val namePaint = textPaint(13f, typeface, bold = true)
         val amountPaint = textPaint(13f, typeface, bold = true)
         val priceQtyPaint = textPaint(13f, typeface, color = COLOR_BLUE)
-        doc.items.forEach { item ->
+        doc.items.forEachIndexed { index, item ->
             y += drawRightAligned(canvas, "${"%02d".format(item.index)}    ${item.name}", y, namePaint) + (4 * SCALE).toInt()
             y += drawCentered(canvas, item.amount, y, amountPaint) + (4 * SCALE).toInt()
             y += drawCentered(canvas, item.priceQty, y, priceQtyPaint) + (14 * SCALE).toInt()
+            // A hairline between items — without it, consecutive items' stacked
+            // name/amount/price×qty lines ran together into one hard-to-read block
+            // (client feedback: "مو ظابط تنسيق الفاتورة").
+            if (index != doc.items.lastIndex) {
+                canvas?.drawLine(
+                    marginH,
+                    y.toFloat(),
+                    (CANVAS_WIDTH - marginH),
+                    y.toFloat(),
+                    Paint().apply { color = Color.LTGRAY },
+                )
+                y += (10 * SCALE).toInt()
+            }
         }
 
         if (doc.items.isNotEmpty() && doc.footerLines.isNotEmpty()) {

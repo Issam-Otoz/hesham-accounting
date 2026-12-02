@@ -14,8 +14,10 @@ import com.hesham.pos.navigation.InvoiceDetail
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
 data class InvoiceDetailUiState(
@@ -36,24 +38,36 @@ class InvoiceDetailViewModel @Inject constructor(
 
     private val invoiceId: Long = savedStateHandle.toRoute<InvoiceDetail>().invoiceId
 
-    private val _uiState = MutableStateFlow(InvoiceDetailUiState())
-    val uiState: StateFlow<InvoiceDetailUiState> = _uiState.asStateFlow()
+    private val customer = MutableStateFlow<CustomerEntity?>(null)
+    private val lines = MutableStateFlow<List<SalesInvoiceLineEntity>>(emptyList())
+    private val items = MutableStateFlow<Map<Long, ItemEntity>>(emptyMap())
+    private val deleted = MutableStateFlow(false)
+
+    /** Observes (not a one-shot fetch) so an edit made via تعديل refreshes this screen on return. */
+    val uiState: StateFlow<InvoiceDetailUiState> = combine(
+        salesRepository.observeById(invoiceId),
+        customer,
+        lines,
+        items,
+        deleted,
+    ) { invoice, c, l, i, isDeleted -> InvoiceDetailUiState(invoice, c, l, i, isDeleted) }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), InvoiceDetailUiState())
 
     init {
         viewModelScope.launch {
             val invoice = salesRepository.getById(invoiceId) ?: return@launch
-            val lines = salesRepository.linesForInvoice(invoiceId)
-            val customer = customersRepository.getById(invoice.customerId)
-            val items = lines.mapNotNull { itemsRepository.getById(it.itemId) }.associateBy { it.id }
-            _uiState.value = InvoiceDetailUiState(invoice = invoice, customer = customer, lines = lines, items = items)
+            val invoiceLines = salesRepository.linesForInvoice(invoiceId)
+            customer.value = customersRepository.getById(invoice.customerId)
+            lines.value = invoiceLines
+            items.value = invoiceLines.mapNotNull { itemsRepository.getById(it.itemId) }.associateBy { it.id }
         }
     }
 
     fun onDelete() {
-        val invoice = _uiState.value.invoice ?: return
+        val invoice = uiState.value.invoice ?: return
         viewModelScope.launch {
             salesRepository.deleteInvoice(invoice)
-            _uiState.value = _uiState.value.copy(deleted = true)
+            deleted.value = true
         }
     }
 }

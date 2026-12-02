@@ -18,12 +18,14 @@ sealed interface MovementEntry {
         override val docNumber: String,
         override val qty: Int,
         override val price: Money?,
+        val invoiceId: Long,
     ) : MovementEntry
 
     data class PurchaseEntry(
         override val date: Instant,
         override val docNumber: String,
         override val qty: Int,
+        val lineId: Long,
     ) : MovementEntry {
         override val price: Money? = null
     }

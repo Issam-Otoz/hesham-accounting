@@ -135,6 +135,7 @@
     <string name="invoices_column_balance">Balance</string>
 
     <string name="invoice_detail_title">Sales Invoice</string>
+    <string name="invoice_edit_title">Edit Sales Invoice</string>
     <string name="invoice_detail_number_label">Invoice #</string>
     <string name="invoice_detail_customer_label">Customer</string>
     <string name="invoice_detail_date_label">Date</string>
@@ -203,7 +204,6 @@
     <string name="purchase_detail_title">Purchase Invoice</string>
     <string name="purchase_edit_title">Edit Purchase Invoice</string>
     <string name="purchase_detail_invoice_number">Invoice #</string>
-    <string name="purchase_not_latest_warning">This purchase can\'t be edited or deleted because a newer purchase exists for the same item</string>
 
     <string name="reports_overview">Overview</string>
     <string name="overview_total_sales">Total Sales</string>
@@ -251,6 +251,8 @@
     <string name="settings_enter_password">Enter password</string>
     <string name="action_clear">Clear</string>
     <string name="settings_data_cleared">All data has been cleared</string>
+    <string name="settings_clear_all_confirm_title">Clear all data</string>
+    <string name="settings_clear_all_confirm_message">All data will be permanently deleted. This cannot be undone. Are you sure?</string>
     <string name="settings_sync_title">Sync</string>
     <string name="settings_sync_push">Push</string>
     <string name="settings_sync_pull">Pull</string>
@@ -273,6 +275,7 @@
     <string name="cash_box_column_balance">Cash Box After</string>
     <string name="cash_box_type_deposit">Deposit</string>
     <string name="cash_box_type_sales_invoice">Sales Invoice</string>
+    <string name="cash_box_type_receipt">Receipt</string>
 
     <string name="new_deposit_title">New Movement</string>
     <string name="new_deposit_reference_number">Reference #</string>
@@ -281,4 +284,7 @@
 
     <string name="deposit_success_title">Added Successfully</string>
     <string name="deposit_success_number">Deposit %1$s</string>
+    <string name="deposit_detail_title">Deposit Details</string>
+    <string name="deposit_detail_number">Deposit Number</string>
+    <string name="deposit_edit_title">Edit Deposit</string>
 </resources>

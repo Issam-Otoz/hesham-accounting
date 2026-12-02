@@ -53,6 +53,7 @@ class OverviewRepositoryTest {
             database,
             database.depositDao(),
             database.salesInvoiceDao(),
+            database.receiptDao(),
             database.documentSequenceDao(),
         )
         repository = OverviewRepository(
@@ -84,12 +85,12 @@ class OverviewRepositoryTest {
         purchase(daysAgo = 5, qty = 10, unitCost = "4") // qty10 avgCost4 capital40
         // cash +5 -> cash box running 5
         sale(daysAgo = 4, qty = 2, price = "9", debt = "18", paidUsdCash = "5") // cogs8 profit10 qty8 debts18
-        receipt(daysAgo = 3, amount = "10") // debts8 (prevEnd); no cash-box effect (receipts aren't part of the ledger)
-        deposit(daysAgo = 3, amount = "20") // cash box running 5+20=25
+        receipt(daysAgo = 3, amount = "10") // debts8 (prevEnd); cash box running 5+10=15 (receipts are cash in)
+        deposit(daysAgo = 3, amount = "20") // cash box running 15+20=35
         purchase(daysAgo = 2, qty = 12, unitCost = "4") // qty20 avgCost4 (start)
-        // cash 10 USD + 100/10 SYP->USD = 20 -> cash box running 25+20=45
+        // cash 10 USD + 100/10 SYP->USD = 20 -> cash box running 35+20=55
         sale(daysAgo = 1, qty = 5, price = "10", debt = "50", paidUsdCash = "10", paidSypCash = "100", conversionRate = "10") // cogs20 profit30 qty15 debts58
-        receipt(daysAgo = 0, amount = "20") // debts38 (end/today); no cash-box effect
+        receipt(daysAgo = 0, amount = "20") // debts38 (end/today); cash box running 55+20=75
     }
 
     @After
@@ -182,12 +183,13 @@ class OverviewRepositoryTest {
     }
 
     @Test
-    fun cashBoxReflectsDepositsAndSalesInvoiceCashButNotReceiptsOrDebt() = runTest {
+    fun cashBoxReflectsDepositsSalesInvoiceCashAndReceiptsButNotDebt() = runTest {
         val data = repository.load(today.minusDays(2), today)
 
-        // today-4: sale cash +5. today-3: deposit +20 -> running 25 (as of the query's start, today-2).
-        // today-1: sale cash 10 USD + (100 SYP / rate 10 = 10 USD) = +20 -> running 45, unchanged through today.
-        assertEquals(0, data.cashBox.total.amount.compareTo(Money.of("45").amount))
-        assertSeriesEquals(listOf("25", "45", "45"), data.cashBox.series)
+        // today-4: sale cash +5. today-3: receipt +10, deposit +20 -> running 35 (as of the query's start, today-2).
+        // today-1: sale cash 10 USD + (100 SYP / rate 10 = 10 USD) = +20 -> running 55.
+        // today: receipt +20 -> running 75.
+        assertEquals(0, data.cashBox.total.amount.compareTo(Money.of("75").amount))
+        assertSeriesEquals(listOf("35", "55", "75"), data.cashBox.series)
     }
 }

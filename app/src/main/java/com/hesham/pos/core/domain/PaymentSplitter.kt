@@ -27,11 +27,14 @@ object PaymentSplitter {
 
     /**
      * Recomputes the split after the user manually edits [cashUsd] and/or [cashSyp];
-     * [Split.debtUsd] always absorbs whatever remains of [total].
+     * [Split.debtUsd] absorbs whatever remains of [total] — negative when the customer pays more
+     * than the total, which [applies as a credit][com.hesham.pos.core.domain.BalanceCalculator.afterInvoice]
+     * to their balance instead of being discarded (client feedback: an overpayment must stay on the
+     * customer's account, not vanish).
      */
     fun manualEntry(total: Money, cashUsd: Money, cashSyp: Money, conversionRate: Money?): Split {
         val cashSypAsUsd = if (isSypEditable(conversionRate)) cashSyp / conversionRate!! else Money.ZERO
-        val debt = (total - cashUsd - cashSypAsUsd).coerceAtLeast(Money.ZERO)
+        val debt = total - cashUsd - cashSypAsUsd
         return Split(cashUsd, cashSyp, debt)
     }
 }

@@ -52,6 +52,7 @@ fun ItemsScreen(
     onSelectCategory: (Long?) -> Unit,
     onIncrementQty: (Long) -> Unit,
     onDecrementQty: (Long) -> Unit,
+    onQtyChange: (Long, String) -> Unit,
     onPriceChange: (Long, String) -> Unit,
     onFinish: () -> Unit,
 ) {
@@ -100,10 +101,11 @@ fun ItemsScreen(
             items(uiState.itemsInSelectedCategory) { item ->
                 ItemCartRow(
                     item = item,
-                    qty = uiState.cartQuantities[item.id] ?: 0,
-                    price = uiState.cartPrices[item.id] ?: uiState.defaultPriceFor(item),
+                    qtyInput = uiState.qtyInputFor(item.id),
+                    priceInput = uiState.priceInputFor(item),
                     onIncrement = { onIncrementQty(item.id) },
                     onDecrement = { onDecrementQty(item.id) },
+                    onQtyChange = { onQtyChange(item.id, it) },
                     onPriceChange = { onPriceChange(item.id, it) },
                 )
             }
@@ -125,10 +127,11 @@ fun ItemsScreen(
 @Composable
 private fun ItemCartRow(
     item: ItemEntity,
-    qty: Int,
-    price: com.hesham.pos.core.domain.Money,
+    qtyInput: String,
+    priceInput: String,
     onIncrement: () -> Unit,
     onDecrement: () -> Unit,
+    onQtyChange: (String) -> Unit,
     onPriceChange: (String) -> Unit,
 ) {
     Card(modifier = Modifier.fillMaxWidth()) {
@@ -139,14 +142,14 @@ private fun ItemCartRow(
                     contentDescription = null,
                     contentScale = ContentScale.Crop,
                     modifier = Modifier
-                        .size(56.dp)
+                        .size(40.dp)
                         .clip(RoundedCornerShape(8.dp)),
                 )
             } else {
                 Icon(
                     Icons.Filled.Inventory2,
                     contentDescription = null,
-                    modifier = Modifier.size(56.dp),
+                    modifier = Modifier.size(40.dp),
                 )
             }
             Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -159,11 +162,18 @@ private fun ItemCartRow(
                 ) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         OutlinedButton(onClick = onIncrement) { Text("+") }
-                        Text("$qty", modifier = Modifier.padding(horizontal = 12.dp))
+                        AppTextField(
+                            value = qtyInput,
+                            onValueChange = onQtyChange,
+                            numeric = true,
+                            modifier = Modifier
+                                .width(64.dp)
+                                .padding(horizontal = 8.dp),
+                        )
                         OutlinedButton(onClick = onDecrement) { Text("-") }
                     }
                     AppTextField(
-                        value = price.amount.toPlainString(),
+                        value = priceInput,
                         onValueChange = onPriceChange,
                         numeric = true,
                         modifier = Modifier.width(120.dp),

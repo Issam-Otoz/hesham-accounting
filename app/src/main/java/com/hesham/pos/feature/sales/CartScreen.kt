@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -26,6 +27,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.hesham.pos.R
+import com.hesham.pos.core.designsystem.components.AppTextField
 import com.hesham.pos.core.designsystem.components.PrimaryButton
 import com.hesham.pos.core.ui.formatUsd
 
@@ -36,6 +38,7 @@ fun CartScreen(
     onBack: () -> Unit,
     onIncrementQty: (Long) -> Unit,
     onDecrementQty: (Long) -> Unit,
+    onQtyChange: (Long, String) -> Unit,
     onRemove: (Long) -> Unit,
     onPay: () -> Unit,
 ) {
@@ -87,7 +90,14 @@ fun CartScreen(
                         }
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             OutlinedButton(onClick = { onIncrementQty(line.item.id) }) { Text("+") }
-                            Text("${line.qty}", modifier = Modifier.padding(horizontal = 8.dp))
+                            AppTextField(
+                                value = uiState.qtyInputFor(line.item.id),
+                                onValueChange = { onQtyChange(line.item.id, it) },
+                                numeric = true,
+                                modifier = Modifier
+                                    .width(64.dp)
+                                    .padding(horizontal = 8.dp),
+                            )
                             OutlinedButton(onClick = { onDecrementQty(line.item.id) }) { Text("-") }
                         }
                         Text(line.unitPrice.formatUsd())

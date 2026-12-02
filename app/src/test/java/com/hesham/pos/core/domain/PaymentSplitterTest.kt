@@ -72,13 +72,13 @@ class PaymentSplitterTest {
     }
 
     @Test
-    fun `manual entry never leaves debt negative when overpaid`() {
+    fun `manual entry leaves debt negative when overpaid, as a credit`() {
         val split = PaymentSplitter.manualEntry(
             total = total,
             cashUsd = Money.of("150"),
             cashSyp = Money.ZERO,
             conversionRate = null,
         )
-        assertEquals(Money.ZERO, split.debtUsd)
+        assertEquals(0, split.debtUsd.amount.compareTo(Money.of("-50").amount))
     }
 }

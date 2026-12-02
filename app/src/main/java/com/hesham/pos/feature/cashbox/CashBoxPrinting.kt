@@ -35,4 +35,5 @@ fun buildCashBoxPrintDocument(context: Context, rows: List<CashBoxMovementRow>):
 internal fun CashBoxSource.typeLabel(): Int = when (this) {
     is CashBoxSource.Deposit -> R.string.cash_box_type_deposit
     is CashBoxSource.SalesInvoice -> R.string.cash_box_type_sales_invoice
+    is CashBoxSource.Receipt -> R.string.cash_box_type_receipt
 }

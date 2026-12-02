@@ -44,6 +44,19 @@ import com.hesham.pos.core.ui.rememberIsExpandedWidth
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 
+private fun onCashBoxRowClick(
+    row: CashBoxMovementRow,
+    onInvoiceClick: (Long) -> Unit,
+    onDepositClick: (Long) -> Unit,
+    onReceiptClick: (Long) -> Unit,
+) {
+    when (val source = row.source) {
+        is CashBoxSource.SalesInvoice -> onInvoiceClick(source.invoice.id)
+        is CashBoxSource.Deposit -> onDepositClick(source.deposit.id)
+        is CashBoxSource.Receipt -> onReceiptClick(source.receipt.id)
+    }
+}
+
 /** Cash box ledger — Figma's "حركة الصندوق". Designer note: "search here is by document number." */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -51,6 +64,8 @@ fun CashBoxListRoute(
     onBack: () -> Unit,
     onAddMovement: () -> Unit,
     onInvoiceClick: (Long) -> Unit,
+    onDepositClick: (Long) -> Unit,
+    onReceiptClick: (Long) -> Unit,
     viewModel: CashBoxListViewModel = hiltViewModel(),
     printSettingsViewModel: PrintSettingsViewModel = hiltViewModel(),
 ) {
@@ -100,7 +115,7 @@ fun CashBoxListRoute(
                     DataTable(
                         columns = columns,
                         rows = uiState.pageRows,
-                        onRowClick = { row -> (row.source as? CashBoxSource.SalesInvoice)?.let { onInvoiceClick(it.invoice.id) } },
+                        onRowClick = { row -> onCashBoxRowClick(row, onInvoiceClick, onDepositClick, onReceiptClick) },
                     )
                 } else {
                     LazyColumn {
@@ -111,7 +126,7 @@ fun CashBoxListRoute(
                                 trailingContent = { Text(row.source.cashAmount.formatUsd()) },
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .clickable { (row.source as? CashBoxSource.SalesInvoice)?.let { onInvoiceClick(it.invoice.id) } },
+                                    .clickable { onCashBoxRowClick(row, onInvoiceClick, onDepositClick, onReceiptClick) },
                             )
                         }
                     }

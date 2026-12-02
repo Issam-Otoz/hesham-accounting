@@ -104,11 +104,16 @@ fun PaymentScreen(
                 AppTextField(
                     value = uiState.debtUsd.formatUsd(),
                     onValueChange = {},
-                    enabled = false,
+                    readOnly = true,
                     numeric = true,
                     modifier = Modifier.fillMaxWidth(),
                 )
             }
+
+            Text(
+                "${stringResource(R.string.invoice_detail_total_usd)} : ${uiState.cartTotal.formatUsd()}",
+                style = MaterialTheme.typography.titleMedium,
+            )
 
             PrimaryButton(
                 text = stringResource(R.string.action_done),

@@ -38,6 +38,7 @@ class ItemsRepository @Inject constructor(
                     docNumber = invoice?.number.orEmpty(),
                     qty = line.qty,
                     price = line.unitPriceUsd,
+                    invoiceId = line.invoiceId,
                 )
             }
             val purchases = purchaseLines.map { line ->
@@ -46,6 +47,7 @@ class ItemsRepository @Inject constructor(
                     date = purchase?.date ?: java.time.Instant.EPOCH,
                     docNumber = purchase?.number.orEmpty(),
                     qty = line.qty,
+                    lineId = line.id,
                 )
             }
             (sales + purchases).sortedByDescending { it.date }

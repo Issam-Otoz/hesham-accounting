@@ -6,7 +6,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -33,12 +32,21 @@ data class TableColumn<T>(
     val content: @Composable (T) -> Unit,
 )
 
-/** Wide multi-column table used for Customers/Items on Expanded (tablet) width. */
+/**
+ * Wide multi-column table used for Customers/Items on Expanded (tablet) width.
+ *
+ * [scrollable] defaults to true (rows render in a [LazyColumn], so the table needs a bounded-height
+ * parent, e.g. `Modifier.weight(1f)` in a non-scrolling Column). Pass false when the table is nested
+ * inside a screen that already scrolls as a whole (e.g. `Column(Modifier.verticalScroll(...))`) —
+ * a [LazyColumn] there would otherwise crash with "measured with an infinity maximum height
+ * constraints," so rows render in a plain [androidx.compose.foundation.layout.Column] instead.
+ */
 @Composable
 fun <T> DataTable(
     columns: List<TableColumn<T>>,
     rows: List<T>,
     modifier: Modifier = Modifier,
+    scrollable: Boolean = true,
     onRowClick: (T) -> Unit = {},
 ) {
     androidx.compose.foundation.layout.Column(modifier = modifier.fillMaxWidth()) {
@@ -62,22 +70,31 @@ fun <T> DataTable(
             }
         }
         HorizontalDivider(color = Color(0xFFE5E7EB))
-        LazyColumn {
-            items(rows) { row ->
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(44.dp)
-                        .clickable { onRowClick(row) },
-                ) {
-                    columns.forEach { column ->
-                        TableCell(weight = column.weight) { column.content(row) }
-                    }
-                }
-                HorizontalDivider(color = Color(0xFFE5E7EB))
+        if (scrollable) {
+            LazyColumn {
+                items(rows) { row -> TableRow(columns, row, onRowClick) }
+            }
+        } else {
+            androidx.compose.foundation.layout.Column {
+                rows.forEach { row -> TableRow(columns, row, onRowClick) }
             }
         }
     }
+}
+
+@Composable
+private fun <T> TableRow(columns: List<TableColumn<T>>, row: T, onRowClick: (T) -> Unit) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable { onRowClick(row) }
+            .padding(vertical = 10.dp),
+    ) {
+        columns.forEach { column ->
+            TableCell(weight = column.weight) { column.content(row) }
+        }
+    }
+    HorizontalDivider(color = Color(0xFFE5E7EB))
 }
 
 @Composable

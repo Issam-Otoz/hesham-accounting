@@ -33,6 +33,7 @@ import com.hesham.pos.R
 import com.hesham.pos.core.designsystem.theme.FieldBorder
 import com.hesham.pos.core.ui.formatDate
 import java.time.Instant
+import java.time.LocalDate
 import java.time.ZoneId
 import java.time.ZoneOffset
 
@@ -73,7 +74,17 @@ fun DatePickerField(
                 TextButton(onClick = {
                     state.selectedDateMillis?.let { utcMillis ->
                         val pickedDate = Instant.ofEpochMilli(utcMillis).atZone(ZoneOffset.UTC).toLocalDate()
-                        onDateChange(pickedDate.atStartOfDay(ZoneId.systemDefault()).toInstant())
+                        // Today keeps the current time-of-day instead of truncating to midnight, so it still
+                        // sorts after any other same-day document already recorded with a precise timestamp —
+                        // otherwise a newly added cash-box deposit could sort before that day's earlier
+                        // invoices and its row would show only its own amount instead of the running total,
+                        // looking like it had subtracted from the cash box rather than added to it.
+                        val newDate = if (pickedDate == LocalDate.now(ZoneId.systemDefault())) {
+                            Instant.now()
+                        } else {
+                            pickedDate.atStartOfDay(ZoneId.systemDefault()).toInstant()
+                        }
+                        onDateChange(newDate)
                     }
                     showPicker = false
                 }) { Text(stringResource(R.string.action_done)) }

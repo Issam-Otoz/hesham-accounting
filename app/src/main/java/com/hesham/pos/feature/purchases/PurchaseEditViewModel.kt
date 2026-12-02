@@ -23,12 +23,11 @@ data class PurchaseEditUiState(
     val priceInput: String = "",
     val qtyInput: String = "",
     val date: Instant = Instant.now(),
-    val isLatest: Boolean = true,
     val saved: Boolean = false,
 ) {
     val unitCost: Money get() = priceInput.toMoneyOrNull() ?: Money.ZERO
     val qty: Int get() = qtyInput.toIntOrNull() ?: 0
-    val canConfirm: Boolean get() = isLatest && qty > 0 && unitCost > Money.ZERO
+    val canConfirm: Boolean get() = qty > 0 && unitCost > Money.ZERO
 }
 
 private fun String.toMoneyOrNull(): Money? = toBigDecimalOrNull()?.let { Money(it) }
@@ -55,7 +54,6 @@ class PurchaseEditViewModel @Inject constructor(
                 priceInput = detail.line.unitCost.amount.toPlainString(),
                 qtyInput = detail.line.qty.toString(),
                 date = detail.invoice.date,
-                isLatest = detail.isLatest,
             )
         }
     }
