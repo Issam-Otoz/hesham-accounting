@@ -8,6 +8,7 @@ import com.hesham.pos.core.database.converters.MoneyConverters
 import com.hesham.pos.core.database.converters.ReportTypeConverters
 import com.hesham.pos.core.database.dao.CategoryDao
 import com.hesham.pos.core.database.dao.CustomerDao
+import com.hesham.pos.core.database.dao.DepositDao
 import com.hesham.pos.core.database.dao.DocumentSequenceDao
 import com.hesham.pos.core.database.dao.EntityCodeSequenceDao
 import com.hesham.pos.core.database.dao.ItemDao
@@ -17,6 +18,7 @@ import com.hesham.pos.core.database.dao.ReportDao
 import com.hesham.pos.core.database.dao.SalesInvoiceDao
 import com.hesham.pos.core.database.entities.CategoryEntity
 import com.hesham.pos.core.database.entities.CustomerEntity
+import com.hesham.pos.core.database.entities.DepositEntity
 import com.hesham.pos.core.database.entities.DocumentSequenceEntity
 import com.hesham.pos.core.database.entities.EntityCodeSequenceEntity
 import com.hesham.pos.core.database.entities.ItemEntity
@@ -40,8 +42,9 @@ import com.hesham.pos.core.database.entities.SalesInvoiceLineEntity
         ReportEntity::class,
         DocumentSequenceEntity::class,
         EntityCodeSequenceEntity::class,
+        DepositEntity::class,
     ],
-    version = 2,
+    version = 3,
     exportSchema = true,
 )
 @TypeConverters(MoneyConverters::class, InstantConverters::class, ReportTypeConverters::class)
@@ -55,4 +58,5 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun reportDao(): ReportDao
     abstract fun documentSequenceDao(): DocumentSequenceDao
     abstract fun entityCodeSequenceDao(): EntityCodeSequenceDao
+    abstract fun depositDao(): DepositDao
 }

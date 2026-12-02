@@ -34,7 +34,7 @@ import com.hesham.pos.core.designsystem.components.PrimaryTile
 import com.hesham.pos.core.designsystem.theme.HeshamTheme
 
 enum class HomeDestination {
-    NewInvoice, NewReceipt, SalesInvoices, PurchaseInvoices, Inventory, Customers, Reports, Settings
+    NewInvoice, NewReceipt, SalesInvoices, PurchaseInvoices, Inventory, Customers, Reports, CashBox, Settings
 }
 
 /**
@@ -136,6 +136,11 @@ fun HomeScreen(
                 PrimaryButton(
                     text = stringResource(R.string.home_reports),
                     onClick = { onNavigate(HomeDestination.Reports) },
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                PrimaryButton(
+                    text = stringResource(R.string.home_cash_box),
+                    onClick = { onNavigate(HomeDestination.CashBox) },
                     modifier = Modifier.fillMaxWidth(),
                 )
                 PrimaryButton(

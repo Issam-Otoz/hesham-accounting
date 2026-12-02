@@ -16,6 +16,10 @@ import androidx.navigation.compose.navigation
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
 import com.hesham.pos.core.domain.Money
+import com.hesham.pos.feature.cashbox.CashBoxListRoute
+import com.hesham.pos.feature.cashbox.DepositSuccessScreen
+import com.hesham.pos.feature.cashbox.NewDepositScreen
+import com.hesham.pos.feature.cashbox.NewDepositViewModel
 import com.hesham.pos.feature.customers.CustomerCardRoute
 import com.hesham.pos.feature.customers.CustomerEditRoute
 import com.hesham.pos.feature.customers.CustomerListRoute
@@ -212,6 +216,41 @@ fun AppNavHost(navController: NavHostController = rememberNavController()) {
         composable<ReportDetail> { ReportDetailRoute(onBack = back) }
         composable<Settings> { SettingsRoute(onBack = back) }
 
+        composable<CashBox> {
+            CashBoxListRoute(
+                onBack = back,
+                onAddMovement = { navController.navigate(NewDeposit) },
+                onInvoiceClick = { id -> navController.navigate(InvoiceDetail(id)) },
+            )
+        }
+        composable<NewDeposit> {
+            val viewModel: NewDepositViewModel = hiltViewModel()
+            val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+            NewDepositScreen(
+                uiState = uiState,
+                onBack = back,
+                onReferenceNumberChange = viewModel::onReferenceNumberChange,
+                onAmountChange = viewModel::onAmountChange,
+                onDateChange = viewModel::onDateChange,
+                onDone = { viewModel.confirmDeposit() },
+            )
+            val depositNumber = uiState.createdDepositNumber
+            if (depositNumber != null) {
+                LaunchedEffect(depositNumber) {
+                    navController.navigate(DepositSuccess(depositNumber)) {
+                        popUpTo<NewDeposit> { inclusive = true }
+                    }
+                }
+            }
+        }
+        composable<DepositSuccess> { entry ->
+            val route: DepositSuccess = entry.toRoute()
+            DepositSuccessScreen(
+                depositNumber = route.depositNumber,
+                onDone = { navController.popBackStack(Home, inclusive = false) },
+            )
+        }
+
         composable<Customers> {
             CustomerListRoute(
                 onBack = back,
@@ -345,12 +384,14 @@ private fun NavBackStackEntry.sharedNewInvoiceViewModel(navController: NavHostCo
     return hiltViewModel(parentEntry)
 }
 
-/** Home module designer note: these five destinations are PIN-protected once an admin PIN is set. */
+/** Home module designer note: these destinations are PIN-protected once an admin PIN is set. Cash box joins
+ * this set — it's at least as financially sensitive as Reports/Settings. */
 private val PIN_PROTECTED_DESTINATIONS = setOf(
     HomeDestination.PurchaseInvoices,
     HomeDestination.Inventory,
     HomeDestination.Customers,
     HomeDestination.Reports,
+    HomeDestination.CashBox,
     HomeDestination.Settings,
 )
 
@@ -362,5 +403,6 @@ private fun HomeDestination.toRoute(): Route = when (this) {
     HomeDestination.Inventory -> Inventory
     HomeDestination.Customers -> Customers
     HomeDestination.Reports -> Reports
+    HomeDestination.CashBox -> CashBox
     HomeDestination.Settings -> Settings
 }

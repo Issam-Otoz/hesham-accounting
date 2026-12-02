@@ -48,4 +48,7 @@ object DatabaseModule {
 
     @Provides
     fun provideEntityCodeSequenceDao(database: AppDatabase) = database.entityCodeSequenceDao()
+
+    @Provides
+    fun provideDepositDao(database: AppDatabase) = database.depositDao()
 }

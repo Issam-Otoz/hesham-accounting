@@ -6,6 +6,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.hesham.pos.core.database.AppDatabase
 import com.hesham.pos.core.database.entities.CategoryEntity
 import com.hesham.pos.core.database.entities.CustomerEntity
+import com.hesham.pos.core.database.entities.DepositEntity
 import com.hesham.pos.core.database.entities.ItemEntity
 import com.hesham.pos.core.database.entities.PurchaseInvoiceEntity
 import com.hesham.pos.core.database.entities.PurchaseLineEntity
@@ -13,23 +14,23 @@ import com.hesham.pos.core.database.entities.ReceiptEntity
 import com.hesham.pos.core.database.entities.SalesInvoiceEntity
 import com.hesham.pos.core.database.entities.SalesInvoiceLineEntity
 import com.hesham.pos.core.domain.Money
+import com.hesham.pos.feature.cashbox.CashBoxRepository
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
 import kotlinx.coroutines.test.runTest
 import org.junit.After
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNull
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 
 /**
- * Pins down [OverviewRepository]'s capital/debt reconstruction math (anchored-backward-walk from
- * the live current value) and the sales/profit/percent-change arithmetic, using a hand-verified
- * timeline. See the repository's own doc comment for why capital/debt history is an approximation
- * (current avgCost applied retroactively, same simplification the Profit Report already uses) while
- * the "current" snapshot numbers are always exact.
+ * Pins down [OverviewRepository]'s debt reconstruction math (anchored-backward-walk from the live
+ * current value) and the sales/profit/cash-box arithmetic, using a hand-verified timeline. See the
+ * repository's own doc comment for why debt history is an approximation (current avgCost applied
+ * retroactively) while cash box is an exact reconstruction (it has a real ledger) and the "current"
+ * snapshot numbers are always exact.
  */
 @RunWith(AndroidJUnit4::class)
 class OverviewRepositoryTest {
@@ -48,12 +49,18 @@ class OverviewRepositoryTest {
         database = Room.inMemoryDatabaseBuilder(ApplicationProvider.getApplicationContext(), AppDatabase::class.java)
             .allowMainThreadQueries()
             .build()
+        val cashBoxRepository = CashBoxRepository(
+            database,
+            database.depositDao(),
+            database.salesInvoiceDao(),
+            database.documentSequenceDao(),
+        )
         repository = OverviewRepository(
             database.salesInvoiceDao(),
-            database.purchaseInvoiceDao(),
             database.receiptDao(),
             database.customerDao(),
             database.itemDao(),
+            cashBoxRepository,
         )
 
         val categoryId = database.categoryDao().insert(CategoryEntity(name = "Test", imagePath = null))
@@ -75,11 +82,14 @@ class OverviewRepositoryTest {
         // applied retroactively" and "true historical avgCost" coincide — keeps expected numbers
         // hand-verifiable without the test itself needing to re-derive the simplification.
         purchase(daysAgo = 5, qty = 10, unitCost = "4") // qty10 avgCost4 capital40
-        sale(daysAgo = 4, qty = 2, price = "9", debt = "18") // cogs8 profit10 qty8 capital32 debts18
-        receipt(daysAgo = 3, amount = "10") // debts8 (prevEnd)
-        purchase(daysAgo = 2, qty = 12, unitCost = "4") // qty20 avgCost4 capital80 (start)
-        sale(daysAgo = 1, qty = 5, price = "10", debt = "50") // cogs20 profit30 qty15 capital60 debts58
-        receipt(daysAgo = 0, amount = "20") // debts38 (end/today)
+        // cash +5 -> cash box running 5
+        sale(daysAgo = 4, qty = 2, price = "9", debt = "18", paidUsdCash = "5") // cogs8 profit10 qty8 debts18
+        receipt(daysAgo = 3, amount = "10") // debts8 (prevEnd); no cash-box effect (receipts aren't part of the ledger)
+        deposit(daysAgo = 3, amount = "20") // cash box running 5+20=25
+        purchase(daysAgo = 2, qty = 12, unitCost = "4") // qty20 avgCost4 (start)
+        // cash 10 USD + 100/10 SYP->USD = 20 -> cash box running 25+20=45
+        sale(daysAgo = 1, qty = 5, price = "10", debt = "50", paidUsdCash = "10", paidSypCash = "100", conversionRate = "10") // cogs20 profit30 qty15 debts58
+        receipt(daysAgo = 0, amount = "20") // debts38 (end/today); no cash-box effect
     }
 
     @After
@@ -100,15 +110,23 @@ class OverviewRepositoryTest {
         database.itemDao().update(item.copy(qtyOnHand = newQty, avgCost = newAvgCost))
     }
 
-    private suspend fun sale(daysAgo: Long, qty: Int, price: String, debt: String) {
+    private suspend fun sale(
+        daysAgo: Long,
+        qty: Int,
+        price: String,
+        debt: String,
+        paidUsdCash: String = "0",
+        paidSypCash: String = "0",
+        conversionRate: String = "0",
+    ) {
         val item = database.itemDao().getById(itemId)!!
         val unitPrice = Money.of(price)
         val lineTotal = unitPrice * qty.toBigDecimal()
         val invoiceId = database.salesInvoiceDao().insertInvoice(
             SalesInvoiceEntity(
                 number = "S$daysAgo", customerId = customerId, date = instantAt(daysAgo),
-                conversionRate = Money.ZERO, totalUsd = lineTotal, paidUsdCash = Money.ZERO,
-                paidSypCash = Money.ZERO, debtUsd = Money.of(debt), balanceAfter = Money.ZERO,
+                conversionRate = Money.of(conversionRate), totalUsd = lineTotal, paidUsdCash = Money.of(paidUsdCash),
+                paidSypCash = Money.of(paidSypCash), debtUsd = Money.of(debt), balanceAfter = Money.ZERO,
             ),
         )
         database.salesInvoiceDao().insertLines(
@@ -130,6 +148,12 @@ class OverviewRepositoryTest {
         database.customerDao().updateBalance(customerId, customer.balance - Money.of(amount))
     }
 
+    private suspend fun deposit(daysAgo: Long, amount: String) {
+        database.depositDao().insert(
+            DepositEntity(number = "DEP$daysAgo", date = instantAt(daysAgo), amount = Money.of(amount), referenceNumber = null),
+        )
+    }
+
     private fun assertSeriesEquals(expected: List<String>, actual: List<DailyPoint>) {
         assertEquals(expected.size, actual.size)
         expected.zip(actual).forEachIndexed { index, (exp, act) ->
@@ -149,41 +173,21 @@ class OverviewRepositoryTest {
     }
 
     @Test
-    fun salesAndProfitPercentChangeComparesAgainstThePreviousEqualLengthPeriod() = runTest {
-        val data = repository.load(today.minusDays(2), today)
-
-        // previous period (today-5..today-3) sales=18, profit=10
-        assertEquals(177.78, data.sales.changePercent!!, 0.01)
-        assertEquals(200.0, data.profit.changePercent!!, 0.01)
-    }
-
-    @Test
-    fun capitalIsLiveNowButReconstructsAnApproximateHistoricalSeries() = runTest {
-        val data = repository.load(today.minusDays(2), today)
-
-        // Current capital = qtyOnHand(15) * avgCost(4) = 60, read straight from the item row.
-        assertEquals(0, data.capital.total.amount.compareTo(Money.of("60").amount))
-        assertSeriesEquals(listOf("80", "60", "60"), data.capital.series)
-        // vs capital as-of the previous period's end (32): (60-32)/32 * 100 = 87.5%
-        assertEquals(87.5, data.capital.changePercent!!, 0.01)
-    }
-
-    @Test
     fun debtsIsLiveNowButReconstructsAnApproximateHistoricalSeries() = runTest {
         val data = repository.load(today.minusDays(2), today)
 
         // Current debts = sum of positive customer balances = 38.
         assertEquals(0, data.debts.total.amount.compareTo(Money.of("38").amount))
         assertSeriesEquals(listOf("8", "58", "38"), data.debts.series)
-        // vs debts as-of the previous period's end (8): (38-8)/8 * 100 = 375%
-        assertEquals(375.0, data.debts.changePercent!!, 0.01)
     }
 
     @Test
-    fun changePercentIsNullWhenThereIsNoPreviousPeriodDataAtAll() = runTest {
-        // A range entirely before any data exists has nothing to compare itself against either.
-        val data = repository.load(today.minusDays(60), today.minusDays(50))
-        assertNull(data.sales.changePercent)
-        assertNull(data.profit.changePercent)
+    fun cashBoxReflectsDepositsAndSalesInvoiceCashButNotReceiptsOrDebt() = runTest {
+        val data = repository.load(today.minusDays(2), today)
+
+        // today-4: sale cash +5. today-3: deposit +20 -> running 25 (as of the query's start, today-2).
+        // today-1: sale cash 10 USD + (100 SYP / rate 10 = 10 USD) = +20 -> running 45, unchanged through today.
+        assertEquals(0, data.cashBox.total.amount.compareTo(Money.of("45").amount))
+        assertSeriesEquals(listOf("25", "45", "45"), data.cashBox.series)
     }
 }

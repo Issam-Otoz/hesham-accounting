@@ -7,6 +7,7 @@ enum class DocumentType(val prefix: String) {
     RECEIPT("RI"),
     PURCHASE_INVOICE("B"),
     REPORT("RE"),
+    DEPOSIT("DEP"),
 }
 
 /**

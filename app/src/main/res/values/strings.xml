@@ -209,9 +209,8 @@
     <string name="reports_overview">نظرة عامة</string>
     <string name="overview_total_sales">إجمالي المبيعات</string>
     <string name="overview_net_profit">صافي الأرباح</string>
-    <string name="overview_total_capital">اجمالي رأس المال</string>
+    <string name="overview_cash_box">الصندوق</string>
     <string name="overview_total_debts">اجمالي الديون</string>
-    <string name="overview_vs_previous_period">مقارنة بالفترة السابقة</string>
     <string name="overview_no_data">لا توجد بيانات لهذه الفترة</string>
     <string name="overview_loading">جاري التحميل…</string>
     <string name="reports_sales">تقارير المبيعات</string>
@@ -263,4 +262,24 @@
     <string name="settings_sync_push_success">تم رفع البيانات بنجاح</string>
     <string name="settings_sync_push_failed">تعذر رفع البيانات، تحقق من الاتصال بالإنترنت</string>
     <string name="settings_sync_pull_failed">تعذر تنزيل البيانات، تحقق من الاتصال بالإنترنت</string>
+
+    <string name="home_cash_box">حركة الصندوق</string>
+    <string name="cash_box_title">حركة الصندوق</string>
+    <string name="cash_box_add_movement">أضافة حركة</string>
+    <string name="cash_box_column_number">الرقم</string>
+    <string name="cash_box_column_doc_number">رقم المستند</string>
+    <string name="cash_box_column_date">التاريخ</string>
+    <string name="cash_box_column_type">النوع</string>
+    <string name="cash_box_column_amount">قيمة المستند</string>
+    <string name="cash_box_column_balance">الصندوق بعد الحركة</string>
+    <string name="cash_box_type_deposit">دفعة</string>
+    <string name="cash_box_type_sales_invoice">فاتورة مبيعات</string>
+
+    <string name="new_deposit_title">حركة جديدة</string>
+    <string name="new_deposit_reference_number">رقم الفاتورة</string>
+    <string name="new_deposit_amount">المبلغ</string>
+    <string name="new_deposit_date">التاريخ</string>
+
+    <string name="deposit_success_title">تم الاضافة بنجاح</string>
+    <string name="deposit_success_number">دفعة %1$s</string>
 </resources>

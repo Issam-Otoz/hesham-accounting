@@ -13,9 +13,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.automirrored.filled.TrendingDown
-import androidx.compose.material.icons.automirrored.filled.TrendingUp
-import androidx.compose.material.icons.filled.AccountBalance
+import androidx.compose.material.icons.filled.AccountBalanceWallet
 import androidx.compose.material.icons.filled.AttachMoney
 import androidx.compose.material.icons.filled.MoneyOff
 import androidx.compose.material.icons.filled.ShoppingCart
@@ -112,9 +110,9 @@ fun OverviewRoute(
                 }
                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     StatCard(
-                        label = stringResource(R.string.overview_total_capital),
-                        icon = Icons.Filled.AccountBalance,
-                        metric = data.capital,
+                        label = stringResource(R.string.overview_cash_box),
+                        icon = Icons.Filled.AccountBalanceWallet,
+                        metric = data.cashBox,
                         modifier = Modifier.weight(1f),
                     )
                     StatCard(
@@ -127,7 +125,7 @@ fun OverviewRoute(
 
                 ChartSection(title = stringResource(R.string.overview_total_sales), metric = data.sales, lineColor = MaterialTheme.colorScheme.primary)
                 ChartSection(title = stringResource(R.string.overview_net_profit), metric = data.profit, lineColor = BalanceCredit)
-                ChartSection(title = stringResource(R.string.overview_total_capital), metric = data.capital, lineColor = MaterialTheme.colorScheme.primary)
+                ChartSection(title = stringResource(R.string.overview_cash_box), metric = data.cashBox, lineColor = MaterialTheme.colorScheme.primary)
                 ChartSection(title = stringResource(R.string.overview_total_debts), metric = data.debts, lineColor = BalanceDebt)
             }
         }
@@ -145,34 +143,6 @@ private fun StatCard(label: String, icon: ImageVector, metric: OverviewMetric, m
         Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
         Text(label, style = MaterialTheme.typography.labelMedium)
         Text(metric.total.formatUsd(), style = MaterialTheme.typography.titleMedium)
-        ChangeBadge(metric.changePercent)
-    }
-}
-
-@Composable
-private fun ChangeBadge(changePercent: Double?) {
-    if (changePercent == null) {
-        Text("—", style = MaterialTheme.typography.labelSmall, color = Color.Gray)
-        return
-    }
-    val isUp = changePercent >= 0
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        Icon(
-            imageVector = if (isUp) Icons.AutoMirrored.Filled.TrendingUp else Icons.AutoMirrored.Filled.TrendingDown,
-            contentDescription = null,
-            tint = if (isUp) BalanceCredit else BalanceDebt,
-            modifier = Modifier.padding(end = 4.dp),
-        )
-        Text(
-            text = "${changePercent.absoluteValue.roundTo1Decimal()}%",
-            style = MaterialTheme.typography.labelSmall,
-            color = if (isUp) BalanceCredit else BalanceDebt,
-        )
-        Text(
-            text = " ${stringResource(R.string.overview_vs_previous_period)}",
-            style = MaterialTheme.typography.labelSmall,
-            color = Color.Gray,
-        )
     }
 }
 
@@ -198,8 +168,6 @@ private fun ChartSection(title: String, metric: OverviewMetric, lineColor: Color
         }
     }
 }
-
-private fun Double.roundTo1Decimal(): String = BigDecimal(this).setScale(1, RoundingMode.HALF_UP).toPlainString()
 
 private fun formatCompact(value: Float): String {
     val abs = value.absoluteValue

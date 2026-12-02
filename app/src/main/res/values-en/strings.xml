@@ -208,9 +208,8 @@
     <string name="reports_overview">Overview</string>
     <string name="overview_total_sales">Total Sales</string>
     <string name="overview_net_profit">Net Profit</string>
-    <string name="overview_total_capital">Total Capital</string>
+    <string name="overview_cash_box">Cash Box</string>
     <string name="overview_total_debts">Total Debts</string>
-    <string name="overview_vs_previous_period">vs previous period</string>
     <string name="overview_no_data">No data for this period</string>
     <string name="overview_loading">Loading…</string>
     <string name="reports_sales">Sales Reports</string>
@@ -262,4 +261,24 @@
     <string name="settings_sync_push_success">Data pushed successfully</string>
     <string name="settings_sync_push_failed">Could not push data — check your internet connection</string>
     <string name="settings_sync_pull_failed">Could not pull data — check your internet connection</string>
+
+    <string name="home_cash_box">Cash Box Movement</string>
+    <string name="cash_box_title">Cash Box Movement</string>
+    <string name="cash_box_add_movement">Add Movement</string>
+    <string name="cash_box_column_number">#</string>
+    <string name="cash_box_column_doc_number">Document #</string>
+    <string name="cash_box_column_date">Date</string>
+    <string name="cash_box_column_type">Type</string>
+    <string name="cash_box_column_amount">Document Value</string>
+    <string name="cash_box_column_balance">Cash Box After</string>
+    <string name="cash_box_type_deposit">Deposit</string>
+    <string name="cash_box_type_sales_invoice">Sales Invoice</string>
+
+    <string name="new_deposit_title">New Movement</string>
+    <string name="new_deposit_reference_number">Reference #</string>
+    <string name="new_deposit_amount">Amount</string>
+    <string name="new_deposit_date">Date</string>
+
+    <string name="deposit_success_title">Added Successfully</string>
+    <string name="deposit_success_number">Deposit %1$s</string>
 </resources>

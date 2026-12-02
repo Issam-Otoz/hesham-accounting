@@ -23,6 +23,10 @@ sealed interface Route
 @Serializable data class ReportDetail(val reportId: Long) : Route
 @Serializable data object Settings : Route
 
+@Serializable data object CashBox : Route
+@Serializable data object NewDeposit : Route
+@Serializable data class DepositSuccess(val depositNumber: String) : Route
+
 @Serializable data object Customers : Route
 @Serializable data class CustomerCard(val id: Long) : Route
 @Serializable data class CustomerEdit(val id: Long? = null) : Route
