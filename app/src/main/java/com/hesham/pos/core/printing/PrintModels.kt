@@ -23,10 +23,19 @@ data class ReceiptPrintDocument(
  * Plain bordered table for Reports. No equivalent node exists anywhere in the Figma file for
  * printing a report — this is this phase's own reading of "print/send buttons live on all detail
  * screens" applied to a document type the designer never mocked up.
+ *
+ * Also reused for invoice "إرسال" (client: send must use the proper table/A4 layout, not the
+ * receipt-width template) — [columnWeights] lets the item-name column get the same proportionally
+ * larger share of the row it has on-screen (see InvoiceDetailScreen's own `DataTable`), and
+ * [footerLines] carries the totals block below the table.
  */
 data class TablePrintDocument(
     val title: String,
     val headerLines: List<PrintLine>,
     val columns: List<String>,
     val rows: List<List<String>>,
+    val columnWeights: List<Float> = columns.map { 1f },
+    val footerLines: List<PrintLine> = emptyList(),
+    /** Client: report tables must always carry a column-totals row at the bottom. */
+    val totalsRow: List<String>? = null,
 )

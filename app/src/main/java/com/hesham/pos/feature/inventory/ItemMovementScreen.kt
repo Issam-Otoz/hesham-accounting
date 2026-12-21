@@ -23,6 +23,7 @@ import com.hesham.pos.R
 import com.hesham.pos.core.designsystem.components.DataTable
 import com.hesham.pos.core.designsystem.components.TableColumn
 import com.hesham.pos.core.ui.formatDate
+import com.hesham.pos.core.ui.formatQty
 import com.hesham.pos.core.ui.formatUsd
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -63,7 +64,7 @@ fun ItemMovementRoute(
                 },
                 TableColumn(stringResource(R.string.movement_column_doc_number)) { Text(it.docNumber) },
                 TableColumn(stringResource(R.string.movement_column_date)) { Text(it.date.formatDate()) },
-                TableColumn(stringResource(R.string.movement_column_qty)) { Text("${it.qty}") },
+                TableColumn(stringResource(R.string.movement_column_qty)) { Text(it.qty.formatQty()) },
                 TableColumn(stringResource(R.string.movement_column_price)) { Text(it.price?.formatUsd().orEmpty()) },
             )
             DataTable(

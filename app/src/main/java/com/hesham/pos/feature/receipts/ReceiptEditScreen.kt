@@ -1,5 +1,7 @@
 package com.hesham.pos.feature.receipts
 
+import androidx.compose.material3.MaterialTheme
+import com.hesham.pos.core.ui.formatUsd
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -64,13 +66,15 @@ fun ReceiptEditRoute(
             LabeledField(label = stringResource(R.string.receipt_detail_customer_label)) {
                 ReadOnlyValuePill(uiState.customerName)
             }
-            LabeledField(label = stringResource(R.string.payment_cash_usd)) {
-                AppTextField(
-                    value = uiState.amountInput,
-                    onValueChange = viewModel::onAmountChange,
-                    numeric = true,
-                    modifier = Modifier.fillMaxWidth(),
-                )
+            if (!uiState.isSypMode) {
+                LabeledField(label = stringResource(R.string.payment_cash_usd)) {
+                    AppTextField(
+                        value = uiState.amountInput,
+                        onValueChange = viewModel::onAmountChange,
+                        numeric = true,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                }
             }
             LabeledField(label = stringResource(R.string.payment_conversion_rate)) {
                 AppTextField(
@@ -81,13 +85,26 @@ fun ReceiptEditRoute(
                 )
             }
             LabeledField(label = stringResource(R.string.payment_cash_syp)) {
-                AppTextField(
-                    value = uiState.sypAmountInput,
-                    onValueChange = viewModel::onSypAmountChange,
-                    enabled = uiState.isSypEnabled,
-                    numeric = true,
-                    modifier = Modifier.fillMaxWidth(),
-                )
+                // Same field rules as New Receipt (dollar value in dollar mode, pounds in pounds mode).
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    AppTextField(
+                        value = uiState.sypAmountInput,
+                        onValueChange = viewModel::onSypAmountChange,
+                        enabled = uiState.isSypEnabled,
+                        numeric = true,
+                        placeholder = stringResource(
+                            if (uiState.isSypMode) R.string.payment_cash_syp_hint_syp else R.string.payment_cash_syp_hint,
+                        ),
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                    uiState.sypEquivalent?.let {
+                        Text(
+                            stringResource(R.string.payment_syp_equivalent, it.formatUsd()),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.primary,
+                        )
+                    }
+                }
             }
 
             PrimaryButton(

@@ -77,7 +77,7 @@ fun ReceiptListRoute(
                         TableColumn(stringResource(R.string.receipts_column_receipt_number)) { Text(it.number) },
                         TableColumn(stringResource(R.string.receipts_column_customer)) { Text(uiState.customerNames[it.customerId].orEmpty()) },
                         TableColumn(stringResource(R.string.receipts_column_date)) { Text(it.date.formatDate()) },
-                        TableColumn(stringResource(R.string.receipts_column_amount)) { Text(it.amountUsd.formatUsd()) },
+                        TableColumn(stringResource(R.string.receipts_column_amount)) { Text(it.totalUsd.formatUsd()) },
                         TableColumn(stringResource(R.string.receipts_column_balance)) { ReceiptBalanceText(it.balanceAfter) },
                     )
                     DataTable(columns = columns, rows = uiState.pageRows, onRowClick = { onReceiptClick(it.id) })
@@ -87,7 +87,7 @@ fun ReceiptListRoute(
                             ListItem(
                                 headlineContent = { Text(receipt.number) },
                                 supportingContent = { Text(uiState.customerNames[receipt.customerId].orEmpty()) },
-                                trailingContent = { Text(receipt.amountUsd.formatUsd()) },
+                                trailingContent = { Text(receipt.totalUsd.formatUsd()) },
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .clickable { onReceiptClick(receipt.id) },

@@ -15,6 +15,8 @@ import kotlinx.coroutines.launch
 
 data class CustomerEditUiState(
     val code: String = "",
+    val suggestedCode: String = "",
+    val codeError: Boolean = false,
     val name: String = "",
     val phoneCountryCode: String = "963",
     val phone: String = "",
@@ -51,11 +53,13 @@ class CustomerEditViewModel @Inject constructor(
                     }
                 }
             } else {
-                _uiState.update { it.copy(code = repository.previewNextCode()) }
+                val suggested = repository.previewNextCode()
+                _uiState.update { it.copy(code = suggested, suggestedCode = suggested) }
             }
         }
     }
 
+    fun onCodeChange(value: String) = _uiState.update { it.copy(code = value, codeError = false) }
     fun onNameChange(value: String) = _uiState.update { it.copy(name = value) }
     fun onPhoneCountryCodeChange(value: String) = _uiState.update { it.copy(phoneCountryCode = value) }
     fun onPhoneChange(value: String) = _uiState.update { it.copy(phone = value) }
@@ -70,10 +74,21 @@ class CustomerEditViewModel @Inject constructor(
                 repository.getById(customerId)?.let { existing ->
                     repository.update(existing, state.name, countryCode, state.phone.ifBlank { null }, state.address.ifBlank { null }, state.priceLevel)
                 }
+                _uiState.update { it.copy(saved = true) }
             } else {
-                repository.create(state.name, countryCode, state.phone.ifBlank { null }, state.address.ifBlank { null }, state.priceLevel)
+                if (state.code.isBlank() || repository.isCodeTaken(state.code)) {
+                    _uiState.update { it.copy(codeError = true) }
+                    return@launch
+                }
+                // Client: only actually using the suggested default consumes the auto-sequence —
+                // a custom code must not advance it, so the same default is offered again next time.
+                if (state.code == state.suggestedCode) {
+                    repository.create(state.name, countryCode, state.phone.ifBlank { null }, state.address.ifBlank { null }, state.priceLevel)
+                } else {
+                    repository.createWithCode(state.code, state.name, countryCode, state.phone.ifBlank { null }, state.address.ifBlank { null }, state.priceLevel)
+                }
+                _uiState.update { it.copy(saved = true) }
             }
-            _uiState.update { it.copy(saved = true) }
         }
     }
 }

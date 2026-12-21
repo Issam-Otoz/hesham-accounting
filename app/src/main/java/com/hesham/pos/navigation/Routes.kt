@@ -37,12 +37,11 @@ sealed interface Route
 @Serializable data object Inventory : Route
 @Serializable data class ItemCard(val id: Long) : Route
 @Serializable data class ItemEdit(val id: Long? = null) : Route
-@Serializable data object CategoryEdit : Route
+@Serializable data class CategoryEdit(val id: Long? = null) : Route
 @Serializable data class ItemMovement(val itemId: Long) : Route
 
 @Serializable data object SalesInvoices : Route
 @Serializable data class InvoiceDetail(val invoiceId: Long) : Route
-@Serializable data class InvoiceEdit(val invoiceId: Long) : Route
 
 /** Nested graph for the multi-step new-invoice wizard; all sub-screens share [NewInvoiceGraph]'s ViewModel. */
 @Serializable data object NewInvoiceGraph : Route
@@ -51,3 +50,15 @@ sealed interface Route
 @Serializable data object NewInvoiceCart : Route
 @Serializable data object NewInvoicePayment : Route
 @Serializable data class NewInvoiceSuccess(val invoiceNumber: String) : Route
+
+/**
+ * Client: "تعديل فاتورة المبيعات عم يرجعني لعدل بس على الدفع... المفترض يرجعني لصفحة الفاتورة" —
+ * تعديل must let items/qty/price be edited too, not just payment. Reuses the exact same
+ * Items/Cart/Payment screens and [com.hesham.pos.feature.sales.NewInvoiceViewModel] as the
+ * new-invoice wizard (see that class's own doc comment), starting at Cart (the already-added
+ * items are what "تعديل" should show first) instead of PickCustomer/Items.
+ */
+@Serializable data class InvoiceEditGraph(val invoiceId: Long) : Route
+@Serializable data object InvoiceEditItems : Route
+@Serializable data object InvoiceEditCart : Route
+@Serializable data object InvoiceEditPayment : Route

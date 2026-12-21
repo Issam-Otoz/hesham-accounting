@@ -28,6 +28,7 @@ import com.hesham.pos.core.printing.PdfExporter
 import com.hesham.pos.core.printing.PrintSettingsViewModel
 import com.hesham.pos.core.printing.ReceiptPrintRenderer
 import com.hesham.pos.core.printing.ShareSender
+import com.hesham.pos.core.printing.TablePrintRenderer
 import com.hesham.pos.core.printing.dispatchPrint
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -63,8 +64,8 @@ fun InvoiceSuccessRoute(
             val invoice = uiState.invoice
             if (invoice != null) {
                 scope.launch(Dispatchers.Default) {
-                    val doc = buildInvoicePrintDocument(context, invoice, uiState.customerName, uiState.lines, uiState.items)
-                    val bitmap = ReceiptPrintRenderer.render(context, doc)
+                    val doc = buildInvoiceTablePrintDocument(context, invoice, uiState.customerName, uiState.lines, uiState.items)
+                    val bitmap = TablePrintRenderer.render(context, doc)
                     val uri = PdfExporter.export(context, bitmap, invoice.number)
                     ShareSender.shareToContact(context, uri, uiState.customerPhone)
                 }

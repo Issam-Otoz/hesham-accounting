@@ -15,6 +15,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
@@ -73,7 +74,14 @@ fun CustomerEditRoute(
             }
 
             LabeledField(label = stringResource(R.string.customers_column_code)) {
-                ReadOnlyValuePill(uiState.code)
+                if (uiState.isEditing) {
+                    ReadOnlyValuePill(uiState.code)
+                } else {
+                    AppTextField(value = uiState.code, onValueChange = viewModel::onCodeChange, modifier = Modifier.fillMaxWidth())
+                    if (uiState.codeError) {
+                        Text(stringResource(R.string.customer_field_code_error), color = MaterialTheme.colorScheme.error)
+                    }
+                }
             }
 
             LabeledField(label = stringResource(R.string.customer_field_phone)) {
@@ -82,12 +90,14 @@ fun CustomerEditRoute(
                         value = uiState.phoneCountryCode,
                         onValueChange = viewModel::onPhoneCountryCodeChange,
                         numeric = true,
+                        groupThousands = false,
                         modifier = Modifier.width(90.dp),
                     )
                     AppTextField(
                         value = uiState.phone,
                         onValueChange = viewModel::onPhoneChange,
                         numeric = true,
+                        groupThousands = false,
                         modifier = Modifier.weight(1f),
                     )
                 }

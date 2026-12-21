@@ -1,5 +1,9 @@
 package com.hesham.pos.feature.home
 
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.material3.Surface
+import androidx.compose.material.icons.filled.NotificationsActive
+import androidx.compose.material.icons.Icons
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -11,18 +15,17 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -57,29 +60,6 @@ fun HomeScreen(
                 .fillMaxSize()
                 .padding(innerPadding),
         ) {
-            // TopStart = top-right in RTL (as in the design), top-left in LTR.
-            IconButton(
-                onClick = onNotificationsClick,
-                modifier = Modifier
-                    .align(Alignment.TopStart)
-                    .padding(top = 12.dp, start = 24.dp),
-            ) {
-                BadgedBox(
-                    badge = {
-                        if (notificationCount > 0) {
-                            Badge { Text("$notificationCount") }
-                        }
-                    },
-                ) {
-                    Icon(
-                        painter = painterResource(R.drawable.ic_bell_ringing),
-                        contentDescription = stringResource(R.string.cd_notifications),
-                        tint = Color.Unspecified,
-                        modifier = Modifier.size(32.dp),
-                    )
-                }
-            }
-
             Column(
                 modifier = Modifier
                     .align(Alignment.TopCenter)
@@ -148,6 +128,52 @@ fun HomeScreen(
                     onClick = { onNavigate(HomeDestination.Settings) },
                     modifier = Modifier.fillMaxWidth(),
                 )
+            }
+
+            // Client (twice): "زر الاشعارات مو واضح كامل". Their screenshot shows why: a hairline
+            // bell outline drawn straight on the background, with the count badge squeezed onto
+            // it. Now a solid, filled bell on a primary-colored 52dp circle — the same visual
+            // weight as the screen's other buttons — with the badge sitting outside the circle's
+            // corner. The badge wraps the button (not the icon inside it) on purpose: IconButton
+            // clips its content to its own circle, which is what cut the badge off before.
+            // Declared after the Column so it is on top of it: on a phone the Column spans the
+            // full width and would otherwise sit over the bell and swallow its taps.
+            // TopStart = top-right in RTL (as in the design), top-left in LTR.
+            BadgedBox(
+                badge = {
+                    if (notificationCount > 0) {
+                        Badge(
+                            containerColor = MaterialTheme.colorScheme.error,
+                            contentColor = MaterialTheme.colorScheme.onError,
+                        ) {
+                            Text(
+                                text = if (notificationCount > 99) "99+" else "$notificationCount",
+                                style = MaterialTheme.typography.labelMedium,
+                                fontWeight = FontWeight.Bold,
+                            )
+                        }
+                    }
+                },
+                modifier = Modifier
+                    .align(Alignment.TopStart)
+                    .padding(top = 12.dp, start = 20.dp),
+            ) {
+                Surface(
+                    onClick = onNotificationsClick,
+                    shape = CircleShape,
+                    color = MaterialTheme.colorScheme.primary,
+                    contentColor = MaterialTheme.colorScheme.onPrimary,
+                    shadowElevation = 3.dp,
+                    modifier = Modifier.size(52.dp),
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Icon(
+                            imageVector = Icons.Filled.NotificationsActive,
+                            contentDescription = stringResource(R.string.cd_notifications),
+                            modifier = Modifier.size(30.dp),
+                        )
+                    }
+                }
             }
         }
     }

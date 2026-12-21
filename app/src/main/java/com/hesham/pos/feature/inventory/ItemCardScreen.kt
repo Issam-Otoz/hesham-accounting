@@ -31,6 +31,7 @@ import com.hesham.pos.R
 import com.hesham.pos.core.designsystem.components.ConfirmDialog
 import com.hesham.pos.core.designsystem.components.PrimaryButton
 import com.hesham.pos.core.ui.formatDate
+import com.hesham.pos.core.ui.formatQty
 import com.hesham.pos.core.ui.formatUsd
 import java.io.File
 
@@ -78,7 +79,7 @@ fun ItemCardRoute(
             ItemField(stringResource(R.string.price_level_2), item.price2.formatUsd())
             ItemField(stringResource(R.string.price_level_3), item.price3.formatUsd())
             ItemField(stringResource(R.string.item_field_avg_cost), item.avgCost.formatUsd())
-            ItemField(stringResource(R.string.item_field_qty_remaining), "${item.qtyOnHand}")
+            ItemField(stringResource(R.string.item_field_qty_remaining), item.qtyOnHand.formatQty())
             ItemField(
                 stringResource(R.string.item_field_total_inventory_cost),
                 (item.avgCost * item.qtyOnHand.toBigDecimal()).formatUsd(),

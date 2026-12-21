@@ -41,6 +41,7 @@ import com.hesham.pos.core.designsystem.components.PrimaryButton
 import com.hesham.pos.core.designsystem.components.SearchField
 import com.hesham.pos.core.designsystem.components.TableColumn
 import com.hesham.pos.core.ui.formatDate
+import com.hesham.pos.core.ui.formatQty
 import com.hesham.pos.core.ui.formatUsd
 import com.hesham.pos.core.ui.rememberIsExpandedWidth
 
@@ -154,13 +155,13 @@ fun ItemListScreen(
 @Composable
 private fun ItemTable(rows: List<ItemEntity>, categoryNames: Map<Long, String>, onRowClick: (ItemEntity) -> Unit) {
     val columns = listOf(
-        TableColumn<ItemEntity>(stringResource(R.string.items_column_number)) { Text("${rows.indexOf(it) + 1}") },
+        TableColumn<ItemEntity>(stringResource(R.string.items_column_number), minWidth = 56.dp) { Text("${rows.indexOf(it) + 1}") },
         TableColumn(stringResource(R.string.items_column_code)) { Text(it.code) },
-        TableColumn(stringResource(R.string.items_column_name)) { Text(it.name) },
+        TableColumn(stringResource(R.string.items_column_name), minWidth = 140.dp) { Text(it.name) },
         TableColumn(stringResource(R.string.items_column_part_number)) { Text(it.partNumber.orEmpty()) },
         TableColumn(stringResource(R.string.items_column_category)) { Text(categoryNames[it.categoryId].orEmpty()) },
         TableColumn(stringResource(R.string.items_column_avg_cost)) { Text(it.avgCost.formatUsd()) },
-        TableColumn(stringResource(R.string.items_column_qty)) { Text("${it.qtyOnHand}") },
+        TableColumn(stringResource(R.string.items_column_qty)) { Text(it.qtyOnHand.formatQty()) },
         TableColumn(stringResource(R.string.items_column_total)) { Text((it.avgCost * it.qtyOnHand.toBigDecimal()).formatUsd()) },
         TableColumn(stringResource(R.string.items_column_last_movement)) {
             Text(it.lastMovementAt?.formatDate() ?: stringResource(R.string.date_not_available))
@@ -169,7 +170,7 @@ private fun ItemTable(rows: List<ItemEntity>, categoryNames: Map<Long, String>, 
         TableColumn(stringResource(R.string.price_level_2)) { Text(it.price2.formatUsd()) },
         TableColumn(stringResource(R.string.price_level_3)) { Text(it.price3.formatUsd()) },
     )
-    DataTable(columns = columns, rows = rows, onRowClick = onRowClick)
+    DataTable(columns = columns, rows = rows, horizontalScroll = true, onRowClick = onRowClick)
 }
 
 @Composable
@@ -178,7 +179,7 @@ private fun ItemList(rows: List<ItemEntity>, onRowClick: (ItemEntity) -> Unit) {
         items(rows) { item ->
             ListItem(
                 headlineContent = { Text(item.name) },
-                supportingContent = { Text("${item.code} · ${item.qtyOnHand}") },
+                supportingContent = { Text("${item.code} · ${item.qtyOnHand.formatQty()}") },
                 trailingContent = { Text(item.avgCost.formatUsd()) },
                 modifier = Modifier.fillMaxWidth().clickable { onRowClick(item) },
             )

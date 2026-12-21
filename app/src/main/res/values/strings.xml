@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Default resources are Arabic (the app's default language). English lives in values-en. -->
 <resources>
-    <string name="app_name">هشام</string>
+    <string name="app_name">CKC</string>
 
     <string name="home_new_invoice">فاتورة جديدة</string>
     <string name="home_new_receipt">سند قبض جديد</string>
@@ -44,6 +44,7 @@
     <string name="customers_column_number">الرقم</string>
     <string name="customers_column_name">العميل</string>
     <string name="customers_column_code">رمز العميل</string>
+    <string name="customer_field_code_error">هذا الرمز مستخدم لعميل آخر</string>
     <string name="customers_column_level">مستوى العميل</string>
     <string name="customers_column_address">العنوان</string>
     <string name="customers_column_last_visit">آخر زيارة</string>
@@ -91,8 +92,10 @@
     <string name="item_new_subtitle">ادخل تفاصيل قطعة جديدة</string>
 
     <string name="category_new">صنف جديد</string>
+    <string name="category_edit">تعديل صنف</string>
     <string name="category_field_name">اسم الصنف</string>
     <string name="category_add_new">إضافة صنف جديد</string>
+    <string name="category_edit_action">تعديل الصنف</string>
 
     <string name="date_not_available">—</string>
 
@@ -101,6 +104,8 @@
     <string name="action_send">إرسال</string>
     <string name="print_saved_to_downloads">تم الحفظ في مجلد التنزيلات</string>
     <string name="print_raw_failed">تعذرت الطباعة على الطابعة المحددة</string>
+    <string name="print_raw_sent">تم إرسال الطباعة إلى الطابعة</string>
+    <string name="print_raw_permission_missing">يحتاج التطبيق إذن البلوتوث للطباعة — أعد اختيار الطابعة من الإعدادات</string>
 
     <string name="low_stock_channel_name">تنبيهات المخزون المنخفض</string>
     <string name="low_stock_notification_title">تنبيه نقص المخزون</string>
@@ -123,6 +128,12 @@
     <string name="payment_conversion_rate">تحويل العملة</string>
     <string name="payment_cash_syp">نقد سوري</string>
     <string name="payment_debt">دين</string>
+    <string name="payment_cash_syp_hint">القيمة بالدولار</string>
+    <string name="payment_syp_equivalent">يعادل سوري : %1$s</string>
+    <string name="items_field_price">السعر</string>
+    <string name="items_field_qty">العدد</string>
+    <string name="payment_discount">الخصم</string>
+    <string name="payment_total_after_discount">الإجمالي بعد الخصم</string>
     <string name="payment_rate_display">1 USD = SP%1$s</string>
 
     <string name="invoice_success_title">تم الدفع بنجاح</string>
@@ -210,7 +221,7 @@
     <string name="overview_total_sales">إجمالي المبيعات</string>
     <string name="overview_net_profit">صافي الأرباح</string>
     <string name="overview_cash_box">الصندوق</string>
-    <string name="overview_total_debts">اجمالي الديون</string>
+    <string name="overview_capital">رأس المال</string>
     <string name="overview_no_data">لا توجد بيانات لهذه الفترة</string>
     <string name="overview_loading">جاري التحميل…</string>
     <string name="reports_sales">تقارير المبيعات</string>
@@ -229,6 +240,7 @@
     <string name="report_detail_debt">تقرير ديون</string>
     <string name="report_column_profit">الربح</string>
     <string name="report_column_debt">الدين</string>
+    <string name="report_column_total_row">الإجمالي</string>
 
     <string name="settings_printer">الطابعة</string>
     <string name="settings_print_format_invoice">فاتورة</string>
@@ -236,6 +248,7 @@
     <string name="settings_select_printer_placeholder">لم يتم اختيار طابعة</string>
     <string name="settings_choose_printer_title">اختر طابعة</string>
     <string name="settings_no_printers_found">لا توجد طابعات متاحة (بلوتوث مقترن أو USB متصل)</string>
+    <string name="settings_scanning_printers">جارٍ البحث عن أجهزة بلوتوث قريبة...</string>
     <string name="settings_admin_password">كلمة المرور للمسؤول</string>
     <string name="settings_old_password">كلمة المرور القديمة</string>
     <string name="settings_new_password">كلمة المرور الجديدة</string>
@@ -279,7 +292,9 @@
     <string name="cash_box_type_receipt">سند قبض</string>
 
     <string name="new_deposit_title">حركة جديدة</string>
-    <string name="new_deposit_reference_number">رقم الفاتورة</string>
+    <string name="new_deposit_reference_number">المرجع</string>
+    <string name="cash_box_direction_in">داخل</string>
+    <string name="cash_box_direction_out">خارج</string>
     <string name="new_deposit_amount">المبلغ</string>
     <string name="new_deposit_date">التاريخ</string>
 
@@ -288,4 +303,14 @@
     <string name="deposit_detail_title">تفاصيل الدفعة</string>
     <string name="deposit_detail_number">رقم الدفعة</string>
     <string name="deposit_edit_title">تعديل الدفعة</string>
+    <string name="currency_choice_prompt">اختر عملة الفاتورة :</string>
+    <string name="currency_choice_prompt_receipt">اختر عملة السند :</string>
+    <string name="currency_usd">دولار</string>
+    <string name="currency_syp">سوري</string>
+    <string name="currency_syp_needs_rate">لاختيار سوري أدخل تحويل العملة أولاً</string>
+    <string name="invoice_detail_total_syp">مجموع الفاتورة</string>
+    <string name="payment_cash_syp_hint_syp">المبلغ بالليرة السورية</string>
+    <string name="currency_syp_suffix">ليرة سورية</string>
+    <string name="receipt_detail_amount">المبلغ</string>
+    <string name="invoice_detail_cash">نقداً</string>
 </resources>

@@ -99,6 +99,7 @@ class ItemEditViewModel @Inject constructor(
                         partNumber = state.partNumber.ifBlank { null },
                         categoryId = categoryId,
                         avgCost = state.avgCost.toMoney(),
+                        openingQty = state.openingQty.toIntOrNull() ?: existing.openingQty,
                         lowStockThreshold = state.lowStockThreshold.toIntOrNull() ?: 0,
                         price1 = state.price1.toMoney(),
                         price2 = state.price2.toMoney(),

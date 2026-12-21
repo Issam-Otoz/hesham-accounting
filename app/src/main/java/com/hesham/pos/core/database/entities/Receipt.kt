@@ -1,5 +1,6 @@
 package com.hesham.pos.core.database.entities
 
+import com.hesham.pos.core.domain.PaymentCurrency
 import androidx.room.Entity
 import androidx.room.ForeignKey
 import androidx.room.Index
@@ -29,4 +30,6 @@ data class ReceiptEntity(
     val conversionRate: Money,
     val amountSyp: Money,
     val balanceAfter: Money,
+    /** Display currency only — see [PaymentCurrency]. A SYP receipt has amountUsd = 0. */
+    val currency: PaymentCurrency = PaymentCurrency.USD,
 )

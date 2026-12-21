@@ -30,6 +30,7 @@ import com.hesham.pos.R
 import com.hesham.pos.core.designsystem.components.ConfirmDialog
 import com.hesham.pos.core.designsystem.components.PrimaryButton
 import com.hesham.pos.core.ui.formatDate
+import com.hesham.pos.core.ui.formatQty
 import com.hesham.pos.core.ui.formatUsd
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -71,7 +72,7 @@ fun PurchaseDetailRoute(
             Text("${stringResource(R.string.purchase_detail_invoice_number)} : ${detail.invoice.number}")
             Text("${stringResource(R.string.purchases_column_item)} : ${detail.item.name}")
             Text("${stringResource(R.string.purchases_column_item_code)} : ${detail.item.code}")
-            Text("${stringResource(R.string.purchases_column_qty)} : ${detail.line.qty}")
+            Text("${stringResource(R.string.purchases_column_qty)} : ${detail.line.qty.formatQty()}")
             Text("${stringResource(R.string.purchases_column_price)} : ${detail.line.unitCost.formatUsd()}")
             Text("${stringResource(R.string.purchases_column_total)} : ${(detail.line.unitCost * detail.line.qty.toBigDecimal()).formatUsd()}")
             Text("${stringResource(R.string.purchases_column_date)} : ${detail.invoice.date.formatDate()}")

@@ -1,5 +1,6 @@
 package com.hesham.pos.feature.receipts
 
+import com.hesham.pos.core.ui.formatSyp
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -85,10 +86,20 @@ fun ReceiptDetailRoute(
             Text("${stringResource(R.string.receipt_detail_number_label)} : ${receipt.number}")
             Text("${stringResource(R.string.receipt_detail_date_label)} : ${receipt.date.formatDate()}")
             Text("${stringResource(R.string.receipt_detail_customer_label)} : ${uiState.customer?.name.orEmpty()}")
-            Text("${stringResource(R.string.receipt_detail_amount_usd)} : ${receipt.amountUsd.formatUsd()}")
-            Text("${stringResource(R.string.receipt_detail_conversion_rate)} : ${receipt.conversionRate.amount.toPlainString()}")
-            Text("${stringResource(R.string.receipt_detail_amount_syp)} : ${receipt.amountSyp.amount.toPlainString()}")
-            Text("${stringResource(R.string.receipt_detail_balance_after)} : ${receipt.balanceAfter.formatUsd()}")
+            // Pounds receipt: pounds throughout, no dollar-cash line (rate kept on this screen).
+            if (!receipt.isSypMode) {
+                Text("${stringResource(R.string.receipt_detail_amount_usd)} : ${receipt.amountUsd.formatUsd()}")
+            }
+            Text("${stringResource(R.string.receipt_detail_conversion_rate)} : ${receipt.conversionRate.formatUsd()}")
+            if (receipt.isSypMode) {
+                // Same wording as its printout: "المبلغ : X ليرة سورية" (client).
+                val unit = stringResource(R.string.currency_syp_suffix)
+                Text("${stringResource(R.string.receipt_detail_amount)} : ${receipt.amountSyp.formatSyp()} $unit")
+                Text("${stringResource(R.string.receipt_detail_balance_after)} : ${receipt.amount(receipt.balanceAfter)} $unit")
+            } else {
+                Text("${stringResource(R.string.receipt_detail_amount_syp)} : ${receipt.amountSyp.formatUsd()}")
+                Text("${stringResource(R.string.receipt_detail_balance_after)} : ${receipt.amount(receipt.balanceAfter)}")
+            }
 
             Column(
                 modifier = Modifier

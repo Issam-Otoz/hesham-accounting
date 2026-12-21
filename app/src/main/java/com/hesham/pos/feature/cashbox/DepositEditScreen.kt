@@ -2,6 +2,7 @@ package com.hesham.pos.feature.cashbox
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -10,6 +11,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Scaffold
@@ -73,6 +75,19 @@ fun DepositEditRoute(
                     value = uiState.referenceNumberInput,
                     onValueChange = viewModel::onReferenceNumberChange,
                     modifier = Modifier.fillMaxWidth(),
+                )
+            }
+
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                FilterChip(
+                    selected = uiState.direction == CashBoxDirection.IN,
+                    onClick = { viewModel.onDirectionChange(CashBoxDirection.IN) },
+                    label = { Text(stringResource(R.string.cash_box_direction_in)) },
+                )
+                FilterChip(
+                    selected = uiState.direction == CashBoxDirection.OUT,
+                    onClick = { viewModel.onDirectionChange(CashBoxDirection.OUT) },
+                    label = { Text(stringResource(R.string.cash_box_direction_out)) },
                 )
             }
 

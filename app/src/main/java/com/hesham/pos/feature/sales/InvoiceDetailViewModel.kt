@@ -17,6 +17,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
@@ -39,27 +40,34 @@ class InvoiceDetailViewModel @Inject constructor(
     private val invoiceId: Long = savedStateHandle.toRoute<InvoiceDetail>().invoiceId
 
     private val customer = MutableStateFlow<CustomerEntity?>(null)
-    private val lines = MutableStateFlow<List<SalesInvoiceLineEntity>>(emptyList())
-    private val items = MutableStateFlow<Map<Long, ItemEntity>>(emptyMap())
     private val deleted = MutableStateFlow(false)
 
-    /** Observes (not a one-shot fetch) so an edit made via تعديل refreshes this screen on return. */
+    private val invoiceFlow = salesRepository.observeById(invoiceId)
+
+    // Client: تعديل now edits line items too, not just payment, so the lines/items table must
+    // refresh on return the same way the invoice row itself already did — re-fetched every time
+    // the invoice row changes (updateInvoiceWithLines touches both in one transaction), not just once.
+    private val linesAndItems = invoiceFlow.map { invoice ->
+        if (invoice == null) {
+            emptyList<SalesInvoiceLineEntity>() to emptyMap()
+        } else {
+            val invoiceLines = salesRepository.linesForInvoice(invoiceId)
+            invoiceLines to invoiceLines.mapNotNull { itemsRepository.getById(it.itemId) }.associateBy { it.id }
+        }
+    }
+
     val uiState: StateFlow<InvoiceDetailUiState> = combine(
-        salesRepository.observeById(invoiceId),
+        invoiceFlow,
         customer,
-        lines,
-        items,
+        linesAndItems,
         deleted,
-    ) { invoice, c, l, i, isDeleted -> InvoiceDetailUiState(invoice, c, l, i, isDeleted) }
+    ) { invoice, c, linesItems, isDeleted -> InvoiceDetailUiState(invoice, c, linesItems.first, linesItems.second, isDeleted) }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), InvoiceDetailUiState())
 
     init {
         viewModelScope.launch {
             val invoice = salesRepository.getById(invoiceId) ?: return@launch
-            val invoiceLines = salesRepository.linesForInvoice(invoiceId)
             customer.value = customersRepository.getById(invoice.customerId)
-            lines.value = invoiceLines
-            items.value = invoiceLines.mapNotNull { itemsRepository.getById(it.itemId) }.associateBy { it.id }
         }
     }
 

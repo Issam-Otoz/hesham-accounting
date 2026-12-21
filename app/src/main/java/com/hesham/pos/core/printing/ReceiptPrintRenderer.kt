@@ -62,8 +62,10 @@ object ReceiptPrintRenderer {
         val amountPaint = textPaint(13f, typeface, bold = true)
         val priceQtyPaint = textPaint(13f, typeface, color = COLOR_BLUE)
         doc.items.forEachIndexed { index, item ->
-            y += drawRightAligned(canvas, "${"%02d".format(item.index)}    ${item.name}", y, namePaint) + (4 * SCALE).toInt()
-            y += drawCentered(canvas, item.amount, y, amountPaint) + (4 * SCALE).toInt()
+            // Client reference: index/name on the right and that item's total amount on the left of
+            // the SAME row ("بالطباعة هيك لازم"), with qty×price on its own line below in blue —
+            // not three independently-centered lines as before.
+            y += drawItemRow(canvas, "${"%02d".format(item.index)}    ${item.name}", item.amount, y, namePaint, amountPaint) + (4 * SCALE).toInt()
             y += drawCentered(canvas, item.priceQty, y, priceQtyPaint) + (14 * SCALE).toInt()
             // A hairline between items — without it, consecutive items' stacked
             // name/amount/price×qty lines ran together into one hard-to-read block
@@ -125,6 +127,31 @@ object ReceiptPrintRenderer {
         val layout = buildLayout(text, paint, Layout.Alignment.ALIGN_NORMAL)
         drawLayout(canvas, layout, y)
         return layout.height
+    }
+
+    /** Index+name right-aligned (wraps to multiple lines for long names), with the amount pinned to
+     * the left margin, vertically centered on the name block's first line. The name layout is
+     * narrowed by the amount's own measured width (+ a gap) so a long name wraps to a second line
+     * before it reaches the amount's column instead of drawing on top of it (client: "لازم يلف
+     * لسطر تاني بدل ما يتراكب فوق الرقم"). */
+    private fun drawItemRow(canvas: Canvas?, name: String, amount: String, y: Int, namePaint: TextPaint, amountPaint: TextPaint): Int {
+        val gap = (8 * SCALE).toInt()
+        val amountWidth = amountPaint.measureText(amount).toInt()
+        val nameWidth = (contentWidth - amountWidth - gap).coerceAtLeast((contentWidth * 0.4f).toInt())
+        // Right edge of the (narrower) name box must stay pinned to the content area's right
+        // margin — RTL text wraps from there — so the box shrinks from its left edge inward.
+        val nameLayout = buildLayout(name, namePaint, Layout.Alignment.ALIGN_NORMAL, width = nameWidth)
+        val nameXOffset = marginH + (contentWidth - nameWidth)
+        canvas?.let {
+            it.save()
+            it.translate(nameXOffset, y.toFloat())
+            nameLayout.draw(it)
+            it.restore()
+            val firstLineHeight = nameLayout.getLineBottom(0) - nameLayout.getLineTop(0)
+            val baseline = y + (firstLineHeight - amountPaint.ascent() - amountPaint.descent()) / 2
+            it.drawText(amount, marginH, baseline, amountPaint)
+        }
+        return nameLayout.height
     }
 
     /** A footer row's text is one centered line, with only the value portion colored (red when highlighted). */

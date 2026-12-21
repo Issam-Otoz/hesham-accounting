@@ -163,7 +163,7 @@ fun CashBoxListRoute(
                     onClick = {
                         scope.launch(Dispatchers.Default) {
                             val doc = buildCashBoxPrintDocument(context, uiState.allRows)
-                            val bitmap = TablePrintRenderer.render(context, doc)
+                            val bitmap = TablePrintRenderer.render(context, doc, fitWidth = printSettings.receiptFitWidth)
                             dispatchPrint(context, printSettings, context.getString(R.string.cash_box_title), bitmap)
                         }
                     },

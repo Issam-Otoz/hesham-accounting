@@ -81,7 +81,7 @@ fun PickCustomerScreen(
                     customer.displayPhone()?.let { Text("${stringResource(R.string.customer_field_phone)} : $it") }
                     customer.address?.let { Text("${stringResource(R.string.customer_field_address)} : $it") }
                     Text(
-                        text = "${stringResource(R.string.pick_customer_balance)} : ${customer.balance.formatUsd()}",
+                        text = "${stringResource(R.string.pick_customer_balance)} : ${uiState.formatUsdAmount(customer.balance)}",
                         color = if (customer.balance > Money.ZERO) BalanceDebt else BalanceCredit,
                     )
                 }

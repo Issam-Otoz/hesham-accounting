@@ -1,5 +1,6 @@
 package com.hesham.pos.feature.sales
 
+import com.hesham.pos.core.ui.formatSyp
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -41,8 +42,10 @@ import com.hesham.pos.core.printing.PdfExporter
 import com.hesham.pos.core.printing.PrintSettingsViewModel
 import com.hesham.pos.core.printing.ReceiptPrintRenderer
 import com.hesham.pos.core.printing.ShareSender
+import com.hesham.pos.core.printing.TablePrintRenderer
 import com.hesham.pos.core.printing.dispatchPrint
 import com.hesham.pos.core.ui.formatDate
+import com.hesham.pos.core.ui.formatQty
 import com.hesham.pos.core.ui.formatUsd
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -93,12 +96,21 @@ fun InvoiceDetailRoute(
 
             DataTable(
                 columns = listOf(
-                    TableColumn(stringResource(R.string.invoice_line_column_item)) {
+                    // Figma reference: a leading row-number column ("الرقم": 01, 02, 03...),
+                    // matching every other table in the app and the print layout's own numbering
+                    // (PrintItemRow.index) — this string resource already existed but was unused.
+                    TableColumn(stringResource(R.string.invoice_line_column_number), weight = 0.5f) {
+                        Text("${uiState.lines.indexOf(it) + 1}")
+                    },
+                    // Client: "عمود اسم القطعة يسع 20 محرف بكل سطر" — item names are long
+                    // ("بوين النترا - توسان - كيا سول تعليب وكالة"), the other columns are short
+                    // numbers, so the item column needs a much bigger share of the row's width.
+                    TableColumn(stringResource(R.string.invoice_line_column_item), weight = 2.2f) {
                         Text(uiState.items[it.itemId]?.name.orEmpty())
                     },
-                    TableColumn(stringResource(R.string.invoice_line_column_price)) { Text(it.unitPriceUsd.formatUsd()) },
-                    TableColumn(stringResource(R.string.invoice_line_column_qty)) { Text("${it.qty}") },
-                    TableColumn(stringResource(R.string.invoice_line_column_total)) { Text(it.lineTotalUsd.formatUsd()) },
+                    TableColumn(stringResource(R.string.invoice_line_column_price), weight = 1.2f) { Text(invoice.amount(it.unitPriceUsd)) },
+                    TableColumn(stringResource(R.string.invoice_line_column_qty), weight = 0.8f) { Text(it.qty.formatQty()) },
+                    TableColumn(stringResource(R.string.invoice_line_column_total), weight = 1.2f) { Text(invoice.amount(it.lineTotalUsd)) },
                 ),
                 rows = uiState.lines,
                 scrollable = false,
@@ -106,13 +118,23 @@ fun InvoiceDetailRoute(
             )
 
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text("${stringResource(R.string.invoice_detail_total_usd)} : ${invoice.totalUsd.formatUsd()}")
-                Text("${stringResource(R.string.invoice_detail_conversion_rate)} : ${invoice.conversionRate.amount.toPlainString()}")
-                Text("${stringResource(R.string.invoice_detail_cash_usd)} : ${invoice.paidUsdCash.formatUsd()}")
-                Text("${stringResource(R.string.invoice_detail_cash_syp)} : ${invoice.paidSypCash.amount.toPlainString()}")
-                Text("${stringResource(R.string.payment_debt)} : ${invoice.debtUsd.formatUsd()}")
+                // A pounds invoice shows pounds throughout, like its printout; the rate stays on
+                // screen (it is the shop's own view) but there is no dollar-cash line.
+                val sypMode = invoice.isSypMode
+                val unit = stringResource(R.string.currency_syp_suffix)
+                Text("${stringResource(if (sypMode) R.string.invoice_detail_total_syp else R.string.invoice_detail_total_usd)} : ${invoice.amountWithUnit(invoice.totalUsd, unit)}")
+                if (invoice.discountUsd > Money.ZERO) {
+                    Text("${stringResource(R.string.payment_discount)} : ${invoice.amountWithUnit(invoice.discountUsd, unit)}")
+                    Text("${stringResource(R.string.payment_total_after_discount)} : ${invoice.amountWithUnit(invoice.totalUsd - invoice.discountUsd, unit)}")
+                }
+                Text("${stringResource(R.string.invoice_detail_conversion_rate)} : ${invoice.conversionRate.formatUsd()}")
+                if (!sypMode) {
+                    Text("${stringResource(R.string.invoice_detail_cash_usd)} : ${invoice.paidUsdCash.formatUsd()}")
+                }
+                Text("${stringResource(if (sypMode) R.string.invoice_detail_cash else R.string.invoice_detail_cash_syp)} : ${if (sypMode) "${invoice.paidSypCash.formatSyp()} $unit" else invoice.paidSypCash.formatUsd()}")
+                Text("${stringResource(R.string.payment_debt)} : ${invoice.amountWithUnit(invoice.debtUsd, unit)}")
                 Text(
-                    text = "${stringResource(R.string.invoice_detail_balance_after)} : ${invoice.balanceAfter.formatUsd()}",
+                    text = "${stringResource(R.string.invoice_detail_balance_after)} : ${invoice.amountWithUnit(invoice.balanceAfter, unit)}",
                     color = when {
                         invoice.balanceAfter > Money.ZERO -> BalanceDebt
                         invoice.balanceAfter < Money.ZERO -> BalanceCredit
@@ -132,9 +154,10 @@ fun InvoiceDetailRoute(
                     onClick = {
                         // Designer note: "send always as invoice format via WhatsApp" — unlike
                         // طباعة, إرسال ignores the فاتورة/ايصال toggle and always includes items.
+                        // Client: send must use the table/A4 layout, not the receipt-width print template.
                         scope.launch(Dispatchers.Default) {
-                            val doc = buildInvoicePrintDocument(context, invoice, uiState.customer?.name.orEmpty(), uiState.lines, uiState.items)
-                            val bitmap = ReceiptPrintRenderer.render(context, doc)
+                            val doc = buildInvoiceTablePrintDocument(context, invoice, uiState.customer?.name.orEmpty(), uiState.lines, uiState.items)
+                            val bitmap = TablePrintRenderer.render(context, doc)
                             val uri = PdfExporter.export(context, bitmap, invoice.number)
                             ShareSender.share(context, uri)
                         }

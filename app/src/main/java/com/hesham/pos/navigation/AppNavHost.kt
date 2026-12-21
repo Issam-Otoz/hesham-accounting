@@ -1,5 +1,8 @@
 package com.hesham.pos.navigation
 
+import com.hesham.pos.R
+import androidx.compose.ui.res.stringResource
+import com.hesham.pos.feature.sales.CurrencyChoiceScreen
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -54,7 +57,6 @@ import com.hesham.pos.feature.reports.ReportListRoute
 import com.hesham.pos.feature.reports.ReportsHubScreen
 import com.hesham.pos.feature.sales.CartScreen
 import com.hesham.pos.feature.sales.InvoiceDetailRoute
-import com.hesham.pos.feature.sales.InvoiceEditRoute
 import com.hesham.pos.feature.sales.InvoiceSuccessRoute
 import com.hesham.pos.feature.sales.ItemsScreen
 import com.hesham.pos.feature.sales.NewInvoiceViewModel
@@ -116,6 +118,7 @@ fun AppNavHost(navController: NavHostController = rememberNavController()) {
                 onConversionRateChange = viewModel::onConversionRateChange,
                 onSypAmountChange = viewModel::onSypAmountChange,
                 onDone = { viewModel.confirmReceipt() },
+                onChooseCurrency = viewModel::chooseCurrency,
             )
             val receiptNumber = uiState.createdReceiptNumber
             if (receiptNumber != null) {
@@ -242,6 +245,7 @@ fun AppNavHost(navController: NavHostController = rememberNavController()) {
                 onBack = back,
                 onReferenceNumberChange = viewModel::onReferenceNumberChange,
                 onAmountChange = viewModel::onAmountChange,
+                onDirectionChange = viewModel::onDirectionChange,
                 onDateChange = viewModel::onDateChange,
                 onDone = { viewModel.confirmDeposit() },
             )
@@ -302,7 +306,8 @@ fun AppNavHost(navController: NavHostController = rememberNavController()) {
         composable<ItemEdit> {
             ItemEditRoute(
                 onBack = back,
-                onNewCategory = { navController.navigate(CategoryEdit) },
+                onNewCategory = { navController.navigate(CategoryEdit()) },
+                onEditCategory = { id -> navController.navigate(CategoryEdit(id)) },
             )
         }
         composable<CategoryEdit> { CategoryEditRoute(onBack = back) }
@@ -323,15 +328,82 @@ fun AppNavHost(navController: NavHostController = rememberNavController()) {
         composable<InvoiceDetail> {
             InvoiceDetailRoute(
                 onBack = back,
-                onEdit = { id -> navController.navigate(InvoiceEdit(id)) },
+                onEdit = { id -> navController.navigate(InvoiceEditGraph(id)) },
             )
         }
-        composable<InvoiceEdit> { InvoiceEditRoute(onBack = back) }
+
+        navigation<InvoiceEditGraph>(startDestination = InvoiceEditCart) {
+            composable<InvoiceEditCart> { entry ->
+                val viewModel = entry.sharedInvoiceEditViewModel(navController)
+                val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+                CartScreen(
+                    uiState = uiState,
+                    // Client: "ممكن بسهم العودة ارجع لاختيار اضافة القطع او اختيار السعر منه" —
+                    // Cart is this graph's start destination (تعديل shows the already-added items
+                    // first), so its back arrow must forward-navigate to Items rather than pop out
+                    // of the graph entirely.
+                    onBack = { navController.navigate(InvoiceEditItems) },
+                    onIncrementQty = viewModel::incrementQty,
+                    onDecrementQty = viewModel::decrementQty,
+                    onQtyChange = viewModel::onQtyInputChange,
+                    onRemove = viewModel::removeFromCart,
+                    onPay = { navController.navigate(InvoiceEditPayment) },
+                )
+            }
+            composable<InvoiceEditItems> { entry ->
+                val viewModel = entry.sharedInvoiceEditViewModel(navController)
+                val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+                ItemsScreen(
+                    uiState = uiState,
+                    onBack = back,
+                    onSelectCategory = viewModel::selectCategory,
+                    onIncrementQty = viewModel::incrementQty,
+                    onDecrementQty = viewModel::decrementQty,
+                    onQtyChange = viewModel::onQtyInputChange,
+                    onPriceChange = viewModel::onPriceInputChange,
+                    // Cart is already on the backstack below (Cart -> Items), so return to it by
+                    // popping rather than pushing a second Cart entry.
+                    onFinish = back,
+                )
+            }
+            composable<InvoiceEditPayment> { entry ->
+                val viewModel = entry.sharedInvoiceEditViewModel(navController)
+                val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+                PaymentScreen(
+                    uiState = uiState,
+                    onBack = back,
+                    onCashUsdButton = viewModel::onCashUsdButtonClick,
+                    onCashUsdChange = viewModel::onCashUsdChange,
+                    onConversionRateChange = viewModel::onConversionRateChange,
+                    onCashSypButton = viewModel::onCashSypButtonClick,
+                    onCashSypUsdChange = viewModel::onCashSypUsdChange,
+                    onDebtButton = viewModel::onDebtButtonClick,
+                    onDiscountChange = viewModel::onDiscountChange,
+                    onDone = { viewModel.confirmInvoice() },
+                )
+                if (uiState.savedEdit) {
+                    LaunchedEffect(Unit) {
+                        navController.popBackStack<InvoiceEditGraph>(inclusive = true)
+                    }
+                }
+            }
+        }
 
         navigation<NewInvoiceGraph>(startDestination = NewInvoicePickCustomer) {
             composable<NewInvoicePickCustomer> { entry ->
                 val viewModel = entry.sharedNewInvoiceViewModel(navController)
                 val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+                // Client: every new invoice opens on a dollars / pounds choice. Shown in place of
+                // the customer picker until made, so it stays the first thing seen without adding
+                // a back-stack step (back from the picker still leaves the invoice).
+                if (uiState.currency == null) {
+                    CurrencyChoiceScreen(
+                        title = stringResource(R.string.home_new_invoice),
+                        onBack = back,
+                        onChoose = { choice, rate -> viewModel.chooseCurrency(choice, rate) },
+                    )
+                    return@composable
+                }
                 PickCustomerScreen(
                     uiState = uiState,
                     onBack = back,
@@ -377,8 +449,9 @@ fun AppNavHost(navController: NavHostController = rememberNavController()) {
                     onCashUsdChange = viewModel::onCashUsdChange,
                     onConversionRateChange = viewModel::onConversionRateChange,
                     onCashSypButton = viewModel::onCashSypButtonClick,
-                    onCashSypChange = viewModel::onCashSypChange,
+                    onCashSypUsdChange = viewModel::onCashSypUsdChange,
                     onDebtButton = viewModel::onDebtButtonClick,
+                    onDiscountChange = viewModel::onDiscountChange,
                     onDone = {
                         viewModel.confirmInvoice()
                     },
@@ -406,6 +479,12 @@ fun AppNavHost(navController: NavHostController = rememberNavController()) {
 @Composable
 private fun NavBackStackEntry.sharedNewInvoiceViewModel(navController: NavHostController): NewInvoiceViewModel {
     val parentEntry = remember(this) { navController.getBackStackEntry(NewInvoiceGraph) }
+    return hiltViewModel(parentEntry)
+}
+
+@Composable
+private fun NavBackStackEntry.sharedInvoiceEditViewModel(navController: NavHostController): NewInvoiceViewModel {
+    val parentEntry = remember(this) { navController.getBackStackEntry<InvoiceEditGraph>() }
     return hiltViewModel(parentEntry)
 }
 

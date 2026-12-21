@@ -42,13 +42,15 @@ val HeshamTypography = Typography(
     bodyLarge = base.bodyLarge.cairo(),
     bodyMedium = base.bodyMedium.cairo(),
     bodySmall = base.bodySmall.cairo(),
-    // Buttons in the design: 20px semibold, white, tracking -0.5
+    // Buttons in the design: 20px semibold, white. The design's -0.5 tracking is intentionally
+    // not applied: Arabic letters join, so tracking only distorts the joins, and it is a likely
+    // contributor to short labels being mis-measured on the client's devices (see ShrinkToFitLabel).
     labelLarge = TextStyle(
         fontFamily = CairoFontFamily,
         fontWeight = FontWeight.SemiBold,
         fontSize = 20.sp,
         lineHeight = 30.sp,
-        letterSpacing = (-0.5).sp,
+        letterSpacing = 0.sp,
     ),
     labelMedium = base.labelMedium.cairo(),
     labelSmall = base.labelSmall.cairo(),

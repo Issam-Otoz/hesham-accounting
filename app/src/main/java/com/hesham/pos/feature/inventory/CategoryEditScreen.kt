@@ -44,7 +44,7 @@ fun CategoryEditRoute(
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text(stringResource(R.string.category_new)) },
+                title = { Text(stringResource(if (uiState.isEditing) R.string.category_edit else R.string.category_new)) },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.cd_back))

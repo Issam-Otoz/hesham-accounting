@@ -99,18 +99,27 @@ class ItemsRepository @Inject constructor(
         partNumber: String?,
         categoryId: Long,
         avgCost: Money,
+        openingQty: Int,
         lowStockThreshold: Int,
         price1: Money,
         price2: Money,
         price3: Money,
         imagePath: String?,
     ) {
+        // Client: "بعد اضافة القطعة و اضافة الرصيد الافتتاحي والحفظ، لا يتم التعديل على الرصيد
+        // الافتتاحي" — the edit form showed the field but this update silently dropped it. The
+        // opening balance is already baked into qtyOnHand (create() seeds it from openingQty), so
+        // changing it shifts stock on hand by the same difference, leaving every sale/purchase
+        // movement since then intact.
+        val openingDelta = openingQty - item.openingQty
         itemDao.update(
             item.copy(
                 name = name,
                 partNumber = partNumber,
                 categoryId = categoryId,
                 avgCost = avgCost,
+                openingQty = openingQty,
+                qtyOnHand = item.qtyOnHand + openingDelta,
                 lowStockThreshold = lowStockThreshold,
                 price1 = price1,
                 price2 = price2,

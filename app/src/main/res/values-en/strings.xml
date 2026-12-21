@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Hesham</string>
+    <string name="app_name">CKC</string>
 
     <string name="home_new_invoice">New Invoice</string>
     <string name="home_new_receipt">New Receipt</string>
@@ -100,6 +100,8 @@
     <string name="action_send">Send</string>
     <string name="print_saved_to_downloads">Saved to Downloads</string>
     <string name="print_raw_failed">Could not print to the selected printer</string>
+    <string name="print_raw_sent">Sent to the printer</string>
+    <string name="print_raw_permission_missing">Bluetooth permission is needed to print — re-select the printer in Settings</string>
 
     <string name="low_stock_channel_name">Low Stock Alerts</string>
     <string name="low_stock_notification_title">Low Stock Alert</string>
@@ -122,6 +124,12 @@
     <string name="payment_conversion_rate">Conversion Rate</string>
     <string name="payment_cash_syp">Cash SYP</string>
     <string name="payment_debt">Debt</string>
+    <string name="payment_cash_syp_hint">Value in USD</string>
+    <string name="payment_syp_equivalent">Equals SYP: %1$s</string>
+    <string name="items_field_price">Price</string>
+    <string name="items_field_qty">Qty</string>
+    <string name="payment_discount">Discount</string>
+    <string name="payment_total_after_discount">Total after discount</string>
     <string name="payment_rate_display">1 USD = SP%1$s</string>
 
     <string name="invoice_success_title">Payment Successful</string>
@@ -209,7 +217,7 @@
     <string name="overview_total_sales">Total Sales</string>
     <string name="overview_net_profit">Net Profit</string>
     <string name="overview_cash_box">Cash Box</string>
-    <string name="overview_total_debts">Total Debts</string>
+    <string name="overview_capital">Capital</string>
     <string name="overview_no_data">No data for this period</string>
     <string name="overview_loading">Loading…</string>
     <string name="reports_sales">Sales Reports</string>
@@ -279,6 +287,8 @@
 
     <string name="new_deposit_title">New Movement</string>
     <string name="new_deposit_reference_number">Reference #</string>
+    <string name="cash_box_direction_in">In</string>
+    <string name="cash_box_direction_out">Out</string>
     <string name="new_deposit_amount">Amount</string>
     <string name="new_deposit_date">Date</string>
 
@@ -287,4 +297,19 @@
     <string name="deposit_detail_title">Deposit Details</string>
     <string name="deposit_detail_number">Deposit Number</string>
     <string name="deposit_edit_title">Edit Deposit</string>
+    <string name="customer_field_code_error">This code is already used by another customer</string>
+    <string name="category_edit">Edit Category</string>
+    <string name="category_edit_action">Edit category</string>
+    <string name="report_column_total_row">Total</string>
+    <string name="settings_scanning_printers">Searching for nearby Bluetooth devices…</string>
+    <string name="currency_choice_prompt">Choose the invoice currency:</string>
+    <string name="currency_choice_prompt_receipt">Choose the receipt currency:</string>
+    <string name="currency_usd">USD</string>
+    <string name="currency_syp">SYP</string>
+    <string name="currency_syp_needs_rate">Enter the conversion rate to choose SYP</string>
+    <string name="invoice_detail_total_syp">Invoice Total</string>
+    <string name="payment_cash_syp_hint_syp">Amount in SYP</string>
+    <string name="currency_syp_suffix">SYP</string>
+    <string name="receipt_detail_amount">Amount</string>
+    <string name="invoice_detail_cash">Cash</string>
 </resources>

@@ -2,6 +2,7 @@ package com.hesham.pos.core.printing
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.hesham.pos.core.printing.escpos.EscPosPrintDispatcher
 import com.hesham.pos.core.settings.SelectedPrinter
 import com.hesham.pos.core.settings.SettingsRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -18,6 +19,9 @@ data class PrintSettingsUiState(
 ) {
     /** Whether a print/send action should route through the raw ESC/POS engine instead of system print. */
     val useRawPrinter: Boolean get() = printerEnabled && selectedPrinter != null
+
+    /** Width a table document must be re-flowed to when it is headed for the receipt printer; null = natural width. */
+    val receiptFitWidth: Int? get() = if (useRawPrinter) EscPosPrintDispatcher.RECEIPT_WIDTH_DOTS else null
 }
 
 /**

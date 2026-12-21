@@ -1,5 +1,6 @@
 package com.hesham.pos.feature.receipts
 
+import com.hesham.pos.core.ui.formatSyp
 import android.content.Context
 import com.hesham.pos.R
 import com.hesham.pos.core.database.entities.ReceiptEntity
@@ -20,10 +21,19 @@ fun buildReceiptPrintDocument(context: Context, receipt: ReceiptEntity, customer
         PrintLine(context.getString(R.string.receipt_detail_customer_label), customerName),
         PrintLine(context.getString(R.string.receipt_detail_date_label), receipt.date.formatDate()),
     ),
-    footerLines = listOf(
-        PrintLine(context.getString(R.string.receipt_detail_amount_usd), receipt.amountUsd.formatUsd()),
-        PrintLine(context.getString(R.string.receipt_detail_conversion_rate), receipt.conversionRate.amount.toPlainString()),
-        PrintLine(context.getString(R.string.receipt_detail_amount_syp), receipt.amountSyp.amount.toPlainString()),
-        PrintLine(context.getString(R.string.receipt_detail_balance_after), receipt.balanceAfter.formatUsd(), highlight = true),
-    ),
+    footerLines = if (receipt.isSypMode) {
+        // Pounds receipt: no dollar figure and no rate on what the customer gets (client).
+        val unit = context.getString(R.string.currency_syp_suffix)
+        listOf(
+            PrintLine(context.getString(R.string.receipt_detail_amount), "${receipt.amountSyp.formatSyp()} $unit"),
+            PrintLine(context.getString(R.string.receipt_detail_balance_after), "${receipt.amount(receipt.balanceAfter)} $unit", highlight = true),
+        )
+    } else {
+        listOf(
+            PrintLine(context.getString(R.string.receipt_detail_amount_usd), receipt.amountUsd.formatUsd()),
+            PrintLine(context.getString(R.string.receipt_detail_conversion_rate), receipt.conversionRate.formatUsd()),
+            PrintLine(context.getString(R.string.receipt_detail_amount_syp), receipt.amountSyp.formatUsd()),
+            PrintLine(context.getString(R.string.receipt_detail_balance_after), receipt.balanceAfter.formatUsd(), highlight = true),
+        )
+    },
 )

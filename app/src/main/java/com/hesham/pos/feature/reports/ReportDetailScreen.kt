@@ -1,5 +1,6 @@
 package com.hesham.pos.feature.reports
 
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -32,12 +33,14 @@ import com.hesham.pos.core.designsystem.components.ConfirmDialog
 import com.hesham.pos.core.designsystem.components.DataTable
 import com.hesham.pos.core.designsystem.components.PrimaryButton
 import com.hesham.pos.core.designsystem.components.TableColumn
+import com.hesham.pos.core.domain.Money
 import com.hesham.pos.core.printing.PdfExporter
 import com.hesham.pos.core.printing.PrintSettingsViewModel
 import com.hesham.pos.core.printing.ShareSender
 import com.hesham.pos.core.printing.TablePrintRenderer
 import com.hesham.pos.core.printing.dispatchPrint
 import com.hesham.pos.core.ui.formatDate
+import com.hesham.pos.core.ui.formatQty
 import com.hesham.pos.core.ui.formatUsd
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -80,9 +83,12 @@ fun ReportDetailRoute(
             )
         },
         bottomBar = {
+            // navigationBarsPadding: on the client's Samsung tablet the last button ("حذف") sat
+            // under the taskbar — a custom bottomBar gets no inset handling in edge-to-edge.
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
+                    .navigationBarsPadding()
                     .padding(16.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
@@ -103,7 +109,7 @@ fun ReportDetailRoute(
                     onClick = {
                         scope.launch(Dispatchers.Default) {
                             val doc = buildReportPrintDocument(context, report, uiState)
-                            val bitmap = TablePrintRenderer.render(context, doc)
+                            val bitmap = TablePrintRenderer.render(context, doc, fitWidth = printSettings.receiptFitWidth)
                             dispatchPrint(context, printSettings, report.number, bitmap)
                         }
                     },
@@ -149,11 +155,18 @@ fun ReportDetailRoute(
                             TableColumn(stringResource(R.string.invoices_column_invoice_number)) { Text(it.invoiceNumber) },
                             TableColumn(stringResource(R.string.invoices_column_customer)) { Text(it.customerName) },
                             TableColumn(stringResource(R.string.purchases_column_item)) { Text(it.itemName) },
-                            TableColumn(stringResource(R.string.invoice_line_column_qty)) { Text("${it.qty}") },
+                            TableColumn(stringResource(R.string.invoice_line_column_qty)) { Text(it.qty.formatQty()) },
                             TableColumn(stringResource(R.string.invoice_line_column_price)) { Text(it.unitPrice.formatUsd()) },
                             TableColumn(stringResource(R.string.invoice_line_column_total)) { Text(it.lineTotal.formatUsd()) },
                         )
-                        DataTable(columns = columns, rows = uiState.salesRows)
+                        // Client: "بجداول التقارير بده يكون دائماً بسفل الصفحة جمع للأعمدة" — a
+                        // totals row for every report table's summable columns.
+                        val footer = listOf(
+                            stringResource(R.string.report_column_total_row), "", "", "",
+                            uiState.salesRows.sumOf { it.qty }.formatQty(), "",
+                            uiState.salesRows.fold(Money.ZERO) { acc, r -> acc + r.lineTotal }.formatUsd(),
+                        )
+                        DataTable(columns = columns, rows = uiState.salesRows, footerValues = footer)
                     }
                     ReportType.PROFIT -> {
                         val columns = listOf(
@@ -161,21 +174,31 @@ fun ReportDetailRoute(
                             TableColumn(stringResource(R.string.invoices_column_invoice_number)) { Text(it.invoiceNumber) },
                             TableColumn(stringResource(R.string.invoices_column_customer)) { Text(it.customerName) },
                             TableColumn(stringResource(R.string.purchases_column_item)) { Text(it.itemName) },
-                            TableColumn(stringResource(R.string.invoice_line_column_qty)) { Text("${it.qty}") },
+                            TableColumn(stringResource(R.string.invoice_line_column_qty)) { Text(it.qty.formatQty()) },
                             TableColumn(stringResource(R.string.report_column_profit)) { Text(it.profit.formatUsd()) },
                         )
-                        DataTable(columns = columns, rows = uiState.salesRows)
+                        val footer = listOf(
+                            stringResource(R.string.report_column_total_row), "", "", "",
+                            uiState.salesRows.sumOf { it.qty }.formatQty(),
+                            uiState.salesRows.fold(Money.ZERO) { acc, r -> acc + r.profit }.formatUsd(),
+                        )
+                        DataTable(columns = columns, rows = uiState.salesRows, footerValues = footer)
                     }
                     ReportType.INVENTORY -> {
                         val columns = listOf(
                             TableColumn<InventoryReportRow>(stringResource(R.string.items_column_code)) { Text(it.itemCode) },
                             TableColumn(stringResource(R.string.purchases_column_item)) { Text(it.itemName) },
                             TableColumn(stringResource(R.string.items_column_category)) { Text(it.categoryName) },
-                            TableColumn(stringResource(R.string.items_column_qty)) { Text("${it.qtyOnHand}") },
+                            TableColumn(stringResource(R.string.items_column_qty)) { Text(it.qtyOnHand.formatQty()) },
                             TableColumn(stringResource(R.string.items_column_avg_cost)) { Text(it.avgCost.formatUsd()) },
                             TableColumn(stringResource(R.string.items_column_total)) { Text(it.totalCost.formatUsd()) },
                         )
-                        DataTable(columns = columns, rows = uiState.inventoryRows)
+                        val footer = listOf(
+                            stringResource(R.string.report_column_total_row), "", "",
+                            uiState.inventoryRows.sumOf { it.qtyOnHand }.formatQty(), "",
+                            uiState.inventoryRows.fold(Money.ZERO) { acc, r -> acc + r.totalCost }.formatUsd(),
+                        )
+                        DataTable(columns = columns, rows = uiState.inventoryRows, footerValues = footer)
                     }
                     ReportType.DEBT -> {
                         val columns = listOf(
@@ -183,7 +206,11 @@ fun ReportDetailRoute(
                             TableColumn(stringResource(R.string.customer_field_name)) { Text(it.customerName) },
                             TableColumn(stringResource(R.string.report_column_debt)) { Text(it.debt.formatUsd()) },
                         )
-                        DataTable(columns = columns, rows = uiState.debtRows)
+                        val footer = listOf(
+                            stringResource(R.string.report_column_total_row), "",
+                            uiState.debtRows.fold(Money.ZERO) { acc, r -> acc + r.debt }.formatUsd(),
+                        )
+                        DataTable(columns = columns, rows = uiState.debtRows, footerValues = footer)
                     }
                 }
             }

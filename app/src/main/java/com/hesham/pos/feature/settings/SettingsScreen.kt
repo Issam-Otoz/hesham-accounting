@@ -87,24 +87,50 @@ fun SettingsRoute(
 
     var showPrinterPicker by remember { mutableStateOf(false) }
     var printerCandidates by remember { mutableStateOf<List<PrinterCandidate>>(emptyList()) }
+    var isScanningPrinters by remember { mutableStateOf(false) }
+    var printerScanJob by remember { mutableStateOf<kotlinx.coroutines.Job?>(null) }
 
-    val bluetoothPermissionLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {
+    // Client: "البرنامج ما عم يشوف الطابة، لازم يبحث عن اجهزة الطابعة بالبلوتوث" — cheap thermal
+    // printers are often not pre-paired via system Bluetooth settings, so opening this picker must
+    // trigger a real scan (PrinterDiscovery.scanBluetooth), not just list already-bonded devices.
+    fun startPrinterScan() {
         printerCandidates = PrinterDiscovery.listCandidates(context)
         showPrinterPicker = true
-    }
-
-    fun openPrinterPicker() {
-        val hasBluetoothPermission = Build.VERSION.SDK_INT < Build.VERSION_CODES.S ||
-            context.checkSelfPermission(Manifest.permission.BLUETOOTH_CONNECT) == PackageManager.PERMISSION_GRANTED
-        if (hasBluetoothPermission) {
-            printerCandidates = PrinterDiscovery.listCandidates(context)
-            showPrinterPicker = true
-        } else {
-            bluetoothPermissionLauncher.launch(Manifest.permission.BLUETOOTH_CONNECT)
+        isScanningPrinters = true
+        printerScanJob = scope.launch {
+            PrinterDiscovery.scanBluetooth(context).collect { found ->
+                if (printerCandidates.none { it.address == found.address }) {
+                    printerCandidates = printerCandidates + found
+                }
+            }
+            isScanningPrinters = false
         }
     }
 
-    val exportLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/octet-stream")) { uri: Uri? ->
+    val bluetoothPermissions = remember {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            arrayOf(Manifest.permission.BLUETOOTH_CONNECT, Manifest.permission.BLUETOOTH_SCAN)
+        } else {
+            arrayOf(Manifest.permission.ACCESS_FINE_LOCATION)
+        }
+    }
+
+    val bluetoothPermissionLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { result ->
+        if (result.values.all { it }) startPrinterScan()
+    }
+
+    fun openPrinterPicker() {
+        val hasBluetoothPermissions = bluetoothPermissions.all {
+            context.checkSelfPermission(it) == PackageManager.PERMISSION_GRANTED
+        }
+        if (hasBluetoothPermissions) {
+            startPrinterScan()
+        } else {
+            bluetoothPermissionLauncher.launch(bluetoothPermissions)
+        }
+    }
+
+    val exportLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/zip")) { uri: Uri? ->
         if (uri != null) {
             scope.launch {
                 val result = viewModel.exportBackup(context, uri)
@@ -243,7 +269,7 @@ fun SettingsRoute(
             SettingsActionRow(
                 label = stringResource(R.string.settings_export),
                 icon = Icons.Filled.FileUpload,
-                onClick = { exportLauncher.launch("hesham-backup.db") },
+                onClick = { exportLauncher.launch("ckc-backup.zip") },
             )
             SettingsActionRow(
                 label = stringResource(R.string.settings_import),
@@ -313,7 +339,7 @@ fun SettingsRoute(
     }
 
     if (showPrinterPicker) {
-        if (printerCandidates.isEmpty()) {
+        if (printerCandidates.isEmpty() && !isScanningPrinters) {
             androidx.compose.material3.AlertDialog(
                 onDismissRequest = { showPrinterPicker = false },
                 confirmButton = {},
@@ -326,10 +352,25 @@ fun SettingsRoute(
                 items = printerCandidates,
                 label = { it.label },
                 onSelect = {
+                    printerScanJob?.cancel()
                     viewModel.selectPrinter(it)
                     showPrinterPicker = false
                 },
-                onDismiss = { showPrinterPicker = false },
+                onDismiss = {
+                    printerScanJob?.cancel()
+                    showPrinterPicker = false
+                },
+                footer = if (isScanningPrinters) {
+                    {
+                        Text(
+                            stringResource(R.string.settings_scanning_printers),
+                            style = MaterialTheme.typography.bodySmall,
+                            modifier = Modifier.padding(top = 8.dp),
+                        )
+                    }
+                } else {
+                    null
+                },
             )
         }
     }

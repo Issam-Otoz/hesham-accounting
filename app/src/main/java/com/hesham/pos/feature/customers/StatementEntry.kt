@@ -1,5 +1,6 @@
 package com.hesham.pos.feature.customers
 
+import com.hesham.pos.feature.receipts.totalUsd
 import com.hesham.pos.core.database.entities.ReceiptEntity
 import com.hesham.pos.core.database.entities.SalesInvoiceEntity
 import com.hesham.pos.core.domain.Money
@@ -22,7 +23,9 @@ sealed interface StatementEntry {
     data class ReceiptEntry(val receipt: ReceiptEntity) : StatementEntry {
         override val date get() = receipt.date
         override val number get() = receipt.number
-        override val amount get() = receipt.amountUsd
+        // The whole amount credited, pounds part included (it used to show only the dollar-cash
+        // part, so a receipt paid in pounds appeared on the statement as 0).
+        override val amount get() = receipt.totalUsd
         override val balanceAfter get() = receipt.balanceAfter
     }
 }

@@ -1,5 +1,6 @@
 package com.hesham.pos.core.database.entities
 
+import com.hesham.pos.core.domain.PaymentCurrency
 import androidx.room.Entity
 import androidx.room.ForeignKey
 import androidx.room.Index
@@ -7,7 +8,9 @@ import androidx.room.PrimaryKey
 import com.hesham.pos.core.domain.Money
 import java.time.Instant
 
-/** Number format "INV{YY}-{MM}{NNNN}". paidUsdCash/paidSypCash/debtUsd come from PaymentSplitter. */
+/** Number format "INV{YY}-{MM}{NNNN}". paidUsdCash/paidSypCash/debtUsd come from PaymentSplitter.
+ * [totalUsd] is always the gross sum of line totals, unaffected by [discountUsd] — the amount
+ * actually split between paidUsdCash/paidSypCash/debtUsd is (totalUsd - discountUsd). */
 @Entity(
     tableName = "sales_invoices",
     foreignKeys = [
@@ -31,6 +34,9 @@ data class SalesInvoiceEntity(
     val paidSypCash: Money,
     val debtUsd: Money,
     val balanceAfter: Money,
+    val discountUsd: Money = Money.ZERO,
+    /** Display currency only — see [PaymentCurrency]. Every amount above is still in dollars. */
+    val currency: PaymentCurrency = PaymentCurrency.USD,
 )
 
 @Entity(

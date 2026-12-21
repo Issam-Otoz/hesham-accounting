@@ -8,6 +8,7 @@ import androidx.room.Transaction
 import androidx.room.Update
 import com.hesham.pos.core.database.entities.SalesInvoiceEntity
 import com.hesham.pos.core.database.entities.SalesInvoiceLineEntity
+import com.hesham.pos.core.domain.Money
 import kotlinx.coroutines.flow.Flow
 
 @Dao
@@ -44,6 +45,9 @@ interface SalesInvoiceDao {
     @Query("SELECT * FROM sales_invoice_lines WHERE invoiceId = :invoiceId")
     suspend fun linesForInvoice(invoiceId: Long): List<SalesInvoiceLineEntity>
 
+    @Query("DELETE FROM sales_invoice_lines WHERE invoiceId = :invoiceId")
+    suspend fun deleteLinesForInvoice(invoiceId: Long)
+
     @Query("SELECT * FROM sales_invoice_lines")
     fun observeAllLines(): Flow<List<SalesInvoiceLineEntity>>
 
@@ -67,4 +71,30 @@ interface SalesInvoiceDao {
             "WHERE sales_invoice_lines.itemId = :itemId ORDER BY sales_invoices.date DESC",
     )
     fun observeLinesForItem(itemId: Long): Flow<List<SalesInvoiceLineEntity>>
+
+    /** Client: ledger search must also match a line item's name/code, not just the document number. */
+    @Query(
+        "SELECT sales_invoice_lines.invoiceId AS invoiceId, items.code AS itemCode, items.name AS itemName " +
+            "FROM sales_invoice_lines " +
+            "JOIN sales_invoices ON sales_invoices.id = sales_invoice_lines.invoiceId " +
+            "JOIN items ON items.id = sales_invoice_lines.itemId " +
+            "WHERE sales_invoices.customerId = :customerId",
+    )
+    fun observeLineItemInfoForCustomer(customerId: Long): Flow<List<InvoiceLineItemInfo>>
+
+    /** Client: new invoices should default to the last price actually charged to this customer for
+     * an item, not the price-tier default. Ordered newest-first so the caller keeps only the first
+     * (most recent) row per itemId. */
+    @Query(
+        "SELECT sales_invoice_lines.itemId AS itemId, sales_invoice_lines.unitPriceUsd AS unitPriceUsd " +
+            "FROM sales_invoice_lines " +
+            "JOIN sales_invoices ON sales_invoices.id = sales_invoice_lines.invoiceId " +
+            "WHERE sales_invoices.customerId = :customerId " +
+            "ORDER BY sales_invoices.date DESC, sales_invoices.id DESC",
+    )
+    fun observeLastPricesForCustomer(customerId: Long): Flow<List<CustomerItemPriceRow>>
 }
+
+data class InvoiceLineItemInfo(val invoiceId: Long, val itemCode: String, val itemName: String)
+
+data class CustomerItemPriceRow(val itemId: Long, val unitPriceUsd: Money)

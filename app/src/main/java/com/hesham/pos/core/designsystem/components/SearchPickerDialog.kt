@@ -68,6 +68,7 @@ fun <T> SearchPickerDialog(
     label: (T) -> String,
     onSelect: (T) -> Unit,
     onDismiss: () -> Unit,
+    footer: (@Composable () -> Unit)? = null,
 ) {
     var query by remember { mutableStateOf("") }
     val filtered = remember(items, query) { items.filter { label(it).contains(query, ignoreCase = true) } }
@@ -94,6 +95,7 @@ fun <T> SearchPickerDialog(
                         )
                     }
                 }
+                footer?.invoke()
             }
         },
     )

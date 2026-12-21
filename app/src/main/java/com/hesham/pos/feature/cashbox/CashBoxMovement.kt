@@ -1,5 +1,6 @@
 package com.hesham.pos.feature.cashbox
 
+import com.hesham.pos.feature.receipts.totalUsd
 import com.hesham.pos.core.database.entities.DepositEntity
 import com.hesham.pos.core.database.entities.ReceiptEntity
 import com.hesham.pos.core.database.entities.SalesInvoiceEntity
@@ -17,12 +18,23 @@ import java.time.Instant
 sealed interface CashBoxSource {
     val date: Instant
     val documentNumber: String
+
+    /** Displayed magnitude in the "قيمة المستند" column — always positive, regardless of direction. */
     val cashAmount: Money
+
+    /**
+     * Signed contribution to the running "الصندوق بعد الحركة" balance. Equal to [cashAmount] except
+     * for [Deposit]: client feedback round 3 corrected that a "دفعة" document here represents a
+     * disbursement OUT of the cash box (an expense/payment), not money placed into the register —
+     * ("الدفعة بحركة الصندوق دفعة خارجة وليس الصندوق داخلة") — so it subtracts from the running total.
+     */
+    val signedCashAmount: Money get() = cashAmount
 
     data class Deposit(val deposit: DepositEntity) : CashBoxSource {
         override val date get() = deposit.date
         override val documentNumber get() = deposit.number
         override val cashAmount get() = deposit.amount
+        override val signedCashAmount get() = Money.ZERO - deposit.amount
     }
 
     data class SalesInvoice(val invoice: SalesInvoiceEntity) : CashBoxSource {
@@ -38,7 +50,9 @@ sealed interface CashBoxSource {
     data class Receipt(val receipt: ReceiptEntity) : CashBoxSource {
         override val date get() = receipt.date
         override val documentNumber get() = receipt.number
-        override val cashAmount get() = receipt.amountUsd
+        // Dollar cash plus the pounds (at the receipt's rate), like an invoice's cash part above —
+        // a receipt paid in pounds used to add nothing to the cash box.
+        override val cashAmount get() = receipt.totalUsd
     }
 }
 

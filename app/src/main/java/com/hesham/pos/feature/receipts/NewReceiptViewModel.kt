@@ -4,10 +4,13 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.hesham.pos.core.database.entities.CustomerEntity
 import com.hesham.pos.core.domain.Money
+import com.hesham.pos.core.domain.PaymentCurrency
 import com.hesham.pos.core.domain.PaymentSplitter
+import com.hesham.pos.core.domain.toSyp
+import com.hesham.pos.core.ui.formatSyp
+import com.hesham.pos.core.ui.formatUsd
 import com.hesham.pos.feature.customers.CustomersRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
-import java.math.BigDecimal
 import javax.inject.Inject
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -22,19 +25,28 @@ data class NewReceiptUiState(
     val customerSearchQuery: String = "",
     val customerResults: List<CustomerEntity> = emptyList(),
     val selectedCustomer: CustomerEntity? = null,
+    /** null until chosen on the screen that opens every new receipt. */
+    val currency: PaymentCurrency? = null,
     val amountInput: String = "",
     val conversionRateInput: String = "",
     val sypAmountInput: String = "",
     val createdReceiptNumber: String? = null,
 ) {
-    val amountUsd: Money get() = amountInput.toMoneyOrNull() ?: Money.ZERO
-    val conversionRate: Money? get() = conversionRateInput.toMoneyOrNull()
-    val isSypEnabled: Boolean get() = PaymentSplitter.isSypEditable(conversionRate)
-    val amountSyp: Money get() = sypAmountInput.toMoneyOrNull() ?: Money.ZERO
-}
+    val cash: ReceiptCashInputs
+        get() = ReceiptCashInputs(currency ?: PaymentCurrency.USD, amountInput, conversionRateInput, sypAmountInput)
 
-private fun String.toMoneyOrNull(): Money? = toBigDecimalOrNull()?.let { Money(it) }
-private fun String.toBigDecimalOrNull(): BigDecimal? = if (isBlank()) null else runCatching { BigDecimal(this) }.getOrNull()
+    val isSypMode: Boolean get() = currency == PaymentCurrency.SYP
+    val isSypEnabled: Boolean get() = cash.isSypEnabled
+
+    /** Dollar mode: the pounds for the dollar value typed in "نقد سوري", shown under that field. */
+    val sypEquivalent: Money? get() = if (!isSypMode && cash.amountSyp > Money.ZERO) cash.amountSyp else null
+
+    /** The customer's balance as this receipt shows it (pounds in pounds mode). */
+    fun formatBalance(balance: Money): String {
+        val rate = cash.rate
+        return if (isSypMode && rate != null) balance.toSyp(rate).formatSyp() else balance.formatUsd()
+    }
+}
 
 @HiltViewModel
 class NewReceiptViewModel @Inject constructor(
@@ -44,6 +56,7 @@ class NewReceiptViewModel @Inject constructor(
 
     private val customerSearchQuery = MutableStateFlow("")
     private val selectedCustomer = MutableStateFlow<CustomerEntity?>(null)
+    private val currency = MutableStateFlow<PaymentCurrency?>(null)
     private val amountInput = MutableStateFlow("")
     private val conversionRateInput = MutableStateFlow("")
     private val sypAmountInput = MutableStateFlow("")
@@ -53,7 +66,7 @@ class NewReceiptViewModel @Inject constructor(
     private val customerResults = customerSearchQuery.flatMapLatest { customersRepository.observe(it) }
 
     private val pickCustomerState = combine(customerSearchQuery, customerResults, selectedCustomer) { q, r, s -> Triple(q, r, s) }
-    private val amountState = combine(amountInput, conversionRateInput, sypAmountInput) { a, r, s -> Triple(a, r, s) }
+    private val amountState = combine(amountInput, conversionRateInput, sypAmountInput, currency) { a, r, s, c -> AmountSnapshot(a, r, s, c) }
 
     val uiState: StateFlow<NewReceiptUiState> = combine(
         pickCustomerState,
@@ -64,12 +77,20 @@ class NewReceiptViewModel @Inject constructor(
             customerSearchQuery = pickCustomer.first,
             customerResults = pickCustomer.second,
             selectedCustomer = pickCustomer.third,
-            amountInput = amount.first,
-            conversionRateInput = amount.second,
-            sypAmountInput = amount.third,
+            currency = amount.currency,
+            amountInput = amount.usd,
+            conversionRateInput = amount.rate,
+            sypAmountInput = amount.syp,
             createdReceiptNumber = number,
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), NewReceiptUiState())
+
+    /** Same rules as a new invoice's opening screen: pounds needs a valid rate. */
+    fun chooseCurrency(choice: PaymentCurrency, rateInput: String) {
+        if (choice == PaymentCurrency.SYP && !PaymentSplitter.isSypEditable(rateInput.toMoneyOrNull())) return
+        currency.value = choice
+        if (choice == PaymentCurrency.SYP) conversionRateInput.value = rateInput
+    }
 
     fun onCustomerSearchChange(query: String) {
         customerSearchQuery.value = query
@@ -80,9 +101,8 @@ class NewReceiptViewModel @Inject constructor(
     }
 
     /**
-     * [amountUsd] and [amountSyp] are independent, additive cash amounts — the customer can pay
-     * part in USD cash and part in SYP cash at once (client feedback), so editing one no longer
-     * overwrites the other; [conversionRate] only gates/converts the SYP portion.
+     * Dollar cash and the pounds part are independent, additive amounts — the customer can pay
+     * part in each at once (client feedback), so editing one never overwrites the other.
      */
     fun onAmountChange(value: String) {
         amountInput.value = value
@@ -102,14 +122,18 @@ class NewReceiptViewModel @Inject constructor(
     fun confirmReceipt() {
         val state = uiState.value
         val customerId = state.selectedCustomer?.id ?: return
+        val cash = state.cash
         viewModelScope.launch {
             val number = receiptsRepository.createReceipt(
                 customerId = customerId,
-                amountUsd = state.amountUsd,
-                conversionRate = state.conversionRate ?: Money.ZERO,
-                amountSyp = state.amountSyp,
+                amountUsd = cash.amountUsd,
+                conversionRate = cash.conversionRate,
+                amountSyp = cash.amountSyp,
+                currency = cash.currency,
             )
             createdReceiptNumber.value = number
         }
     }
 }
+
+private data class AmountSnapshot(val usd: String, val rate: String, val syp: String, val currency: PaymentCurrency?)

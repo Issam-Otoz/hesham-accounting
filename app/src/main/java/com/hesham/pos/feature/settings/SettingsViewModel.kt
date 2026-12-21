@@ -91,6 +91,9 @@ class SettingsViewModel @Inject constructor(
     fun selectPrinter(candidate: PrinterCandidate) {
         viewModelScope.launch {
             settingsRepository.setSelectedPrinter(SelectedPrinter(candidate.type, candidate.address, candidate.label))
+            // Picking a printer is the user saying "print on this" — leaving the separate on/off
+            // switch off would silently keep routing every print to the system print dialog.
+            settingsRepository.setPrinterEnabled(true)
         }
     }
 

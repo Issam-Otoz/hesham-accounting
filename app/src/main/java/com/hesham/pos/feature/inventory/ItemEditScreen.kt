@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -49,6 +50,7 @@ import com.hesham.pos.core.designsystem.components.ReadOnlyValuePill
 fun ItemEditRoute(
     onBack: () -> Unit,
     onNewCategory: () -> Unit,
+    onEditCategory: (Long) -> Unit,
     viewModel: ItemEditViewModel = hiltViewModel(),
 ) {
     val uiState by viewModel.uiState.collectAsState()
@@ -103,6 +105,7 @@ fun ItemEditRoute(
                 selectedId = uiState.categoryId,
                 onSelect = viewModel::onCategoryChange,
                 onAddNew = onNewCategory,
+                onEdit = onEditCategory,
             )
 
             LabeledField(label = stringResource(R.string.item_field_avg_cost)) {
@@ -146,6 +149,7 @@ private fun CategoryField(
     selectedId: Long?,
     onSelect: (Long) -> Unit,
     onAddNew: () -> Unit,
+    onEdit: (Long) -> Unit,
 ) {
     var expanded by remember { mutableStateOf(false) }
     val selectedName = categories.firstOrNull { it.id == selectedId }?.name.orEmpty()
@@ -174,6 +178,16 @@ private fun CategoryField(
                         onClick = {
                             onSelect(category.id)
                             expanded = false
+                        },
+                        // Client: "بدي اقدر عدل صنف قديم اسمه او صورته" — edit an existing
+                        // category's name/image from the same picker it's selected from.
+                        trailingIcon = {
+                            IconButton(onClick = {
+                                expanded = false
+                                onEdit(category.id)
+                            }) {
+                                Icon(Icons.Filled.Edit, contentDescription = stringResource(R.string.category_edit_action))
+                            }
                         },
                     )
                 }

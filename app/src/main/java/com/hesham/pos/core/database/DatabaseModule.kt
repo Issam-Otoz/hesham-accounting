@@ -16,9 +16,11 @@ object DatabaseModule {
     @Provides
     @Singleton
     fun provideAppDatabase(@ApplicationContext context: Context): AppDatabase =
-        // Pre-release, no shipped schema to preserve yet — destructive fallback instead of
-        // hand-written Migrations for each in-development schema bump (see AppDatabase's version history).
+        // Versions 1-3 were pre-release (nothing to preserve, destructive fallback was fine). The
+        // client now has real production data, so 3->4 uses a real Migration; the destructive
+        // fallback stays only as a safety net for any other unexpected version jump.
         Room.databaseBuilder(context, AppDatabase::class.java, "hesham.db")
+            .addMigrations(MIGRATION_3_4, MIGRATION_4_5)
             .fallbackToDestructiveMigration(true)
             .build()
 

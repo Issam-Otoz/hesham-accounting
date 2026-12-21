@@ -6,11 +6,11 @@ import androidx.lifecycle.viewModelScope
 import androidx.navigation.toRoute
 import com.hesham.pos.core.database.entities.ReceiptEntity
 import com.hesham.pos.core.domain.Money
+import com.hesham.pos.core.domain.PaymentCurrency
 import com.hesham.pos.core.domain.PaymentSplitter
 import com.hesham.pos.feature.customers.CustomersRepository
 import com.hesham.pos.navigation.ReceiptEdit
 import dagger.hilt.android.lifecycle.HiltViewModel
-import java.math.BigDecimal
 import javax.inject.Inject
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -24,16 +24,16 @@ data class ReceiptEditUiState(
     val amountInput: String = "",
     val conversionRateInput: String = "",
     val sypAmountInput: String = "",
+    val preloaded: PreloadedReceiptSyp? = null,
     val saved: Boolean = false,
 ) {
-    val amountUsd: Money get() = amountInput.toMoneyOrNull() ?: Money.ZERO
-    val conversionRate: Money get() = conversionRateInput.toMoneyOrNull() ?: Money.ZERO
-    val isSypEnabled: Boolean get() = PaymentSplitter.isSypEditable(conversionRateInput.toMoneyOrNull())
-    val amountSyp: Money get() = sypAmountInput.toMoneyOrNull() ?: Money.ZERO
+    val currency: PaymentCurrency get() = receipt?.currency ?: PaymentCurrency.USD
+    val cash: ReceiptCashInputs
+        get() = ReceiptCashInputs(currency, amountInput, conversionRateInput, sypAmountInput, preloaded)
+    val isSypMode: Boolean get() = currency == PaymentCurrency.SYP
+    val isSypEnabled: Boolean get() = cash.isSypEnabled
+    val sypEquivalent: Money? get() = if (!isSypMode && cash.amountSyp > Money.ZERO) cash.amountSyp else null
 }
-
-private fun String.toMoneyOrNull(): Money? = toBigDecimalOrNull()?.let { Money(it) }
-private fun String.toBigDecimalOrNull(): BigDecimal? = if (isBlank()) null else runCatching { BigDecimal(this) }.getOrNull()
 
 @HiltViewModel
 class ReceiptEditViewModel @Inject constructor(
@@ -51,20 +51,27 @@ class ReceiptEditViewModel @Inject constructor(
         viewModelScope.launch {
             val receipt = receiptsRepository.getById(receiptId) ?: return@launch
             val customerName = customersRepository.getById(receipt.customerId)?.name.orEmpty()
+            val rateText = receipt.conversionRate.amount.toPlainString()
+            val sypField = when {
+                receipt.amountSyp <= Money.ZERO -> ""
+                // Pounds receipt: the field is pounds.
+                receipt.currency == PaymentCurrency.SYP -> receipt.amountSyp.amount.stripTrailingZeros().toPlainString()
+                // Dollar receipt: the field is the dollar value of the pounds paid.
+                PaymentSplitter.isSypEditable(receipt.conversionRate) ->
+                    (receipt.amountSyp / receipt.conversionRate).amount.stripTrailingZeros().toPlainString()
+                else -> ""
+            }
             _uiState.value = ReceiptEditUiState(
                 receipt = receipt,
                 customerName = customerName,
                 amountInput = receipt.amountUsd.amount.toPlainString(),
-                conversionRateInput = receipt.conversionRate.amount.toPlainString(),
-                sypAmountInput = receipt.amountSyp.amount.toPlainString(),
+                conversionRateInput = rateText,
+                sypAmountInput = sypField,
+                preloaded = PreloadedReceiptSyp(sypField, rateText, receipt.amountSyp),
             )
         }
     }
 
-    /**
-     * [amountUsd] and [amountSyp] are independent, additive cash amounts — editing one no longer
-     * overwrites the other (client feedback: both currencies can be paid at once).
-     */
     fun onAmountChange(value: String) {
         _uiState.update { it.copy(amountInput = value) }
     }
@@ -83,8 +90,9 @@ class ReceiptEditViewModel @Inject constructor(
     fun onSave() {
         val state = _uiState.value
         val receipt = state.receipt ?: return
+        val cash = state.cash
         viewModelScope.launch {
-            receiptsRepository.updateReceipt(receipt, state.amountUsd, state.conversionRate, state.amountSyp)
+            receiptsRepository.updateReceipt(receipt, cash.amountUsd, cash.conversionRate, cash.amountSyp)
             _uiState.update { it.copy(saved = true) }
         }
     }

@@ -39,7 +39,7 @@ class CashBoxRepository @Inject constructor(
             ).sortedBy { it.date }
         var running = Money.ZERO
         return sources.map { source ->
-            running += source.cashAmount
+            running += source.signedCashAmount
             CashBoxMovementRow(source, running)
         }
     }

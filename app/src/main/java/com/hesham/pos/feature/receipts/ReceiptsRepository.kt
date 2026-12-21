@@ -1,5 +1,6 @@
 package com.hesham.pos.feature.receipts
 
+import com.hesham.pos.core.domain.PaymentCurrency
 import androidx.room.withTransaction
 import com.hesham.pos.core.database.AppDatabase
 import com.hesham.pos.core.database.dao.CustomerDao
@@ -37,7 +38,13 @@ class ReceiptsRepository @Inject constructor(
      * customer may pay part in USD cash and part in SYP cash at once, not just one or the other) —
      * [conversionRate] only converts the SYP portion into its USD-equivalent for the total credited.
      */
-    suspend fun createReceipt(customerId: Long, amountUsd: Money, conversionRate: Money, amountSyp: Money = Money.ZERO): String =
+    suspend fun createReceipt(
+        customerId: Long,
+        amountUsd: Money,
+        conversionRate: Money,
+        amountSyp: Money = Money.ZERO,
+        currency: PaymentCurrency = PaymentCurrency.USD,
+    ): String =
         database.withTransaction {
             val now = Instant.now()
             val customer = requireNotNull(customerDao.getById(customerId)) { "Customer $customerId not found" }
@@ -54,6 +61,7 @@ class ReceiptsRepository @Inject constructor(
                     conversionRate = conversionRate,
                     amountSyp = amountSyp,
                     balanceAfter = newBalance,
+                    currency = currency,
                 ),
             )
             customerDao.updateBalanceAndLastVisit(customerId, newBalance, now)

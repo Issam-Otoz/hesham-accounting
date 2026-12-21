@@ -20,9 +20,13 @@ data class DepositEditUiState(
     val deposit: DepositEntity? = null,
     val amountInput: String = "",
     val referenceNumberInput: String = "",
+    val direction: CashBoxDirection = CashBoxDirection.IN,
     val saved: Boolean = false,
 ) {
     val amount: Money get() = amountInput.toMoneyOrNull() ?: Money.ZERO
+
+    // See NewDepositUiState.signedAmount: a stored amount is negative for "داخل", positive for "خارج".
+    val signedAmount: Money get() = if (direction == CashBoxDirection.IN) Money.ZERO - amount else amount
 }
 
 private fun String.toMoneyOrNull(): Money? = toBigDecimalOrNull()?.let { Money(it) }
@@ -42,10 +46,12 @@ class DepositEditViewModel @Inject constructor(
     init {
         viewModelScope.launch {
             val deposit = cashBoxRepository.getDepositById(depositId) ?: return@launch
+            val direction = if (deposit.amount < Money.ZERO) CashBoxDirection.IN else CashBoxDirection.OUT
             _uiState.value = DepositEditUiState(
                 deposit = deposit,
-                amountInput = deposit.amount.amount.toPlainString(),
+                amountInput = deposit.amount.amount.abs().toPlainString(),
                 referenceNumberInput = deposit.referenceNumber.orEmpty(),
+                direction = direction,
             )
         }
     }
@@ -58,11 +64,15 @@ class DepositEditViewModel @Inject constructor(
         _uiState.update { it.copy(referenceNumberInput = value) }
     }
 
+    fun onDirectionChange(value: CashBoxDirection) {
+        _uiState.update { it.copy(direction = value) }
+    }
+
     fun onSave() {
         val state = _uiState.value
         val deposit = state.deposit ?: return
         viewModelScope.launch {
-            cashBoxRepository.updateDeposit(deposit, state.amount, state.referenceNumberInput)
+            cashBoxRepository.updateDeposit(deposit, state.signedAmount, state.referenceNumberInput)
             _uiState.update { it.copy(saved = true) }
         }
     }

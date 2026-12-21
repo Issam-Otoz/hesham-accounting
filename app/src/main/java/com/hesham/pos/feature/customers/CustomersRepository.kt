@@ -2,6 +2,7 @@ package com.hesham.pos.feature.customers
 
 import com.hesham.pos.core.database.dao.CustomerDao
 import com.hesham.pos.core.database.dao.EntityCodeSequenceDao
+import com.hesham.pos.core.database.dao.InvoiceLineItemInfo
 import com.hesham.pos.core.database.dao.ReceiptDao
 import com.hesham.pos.core.database.dao.SalesInvoiceDao
 import com.hesham.pos.core.database.entities.CustomerEntity
@@ -30,6 +31,10 @@ class CustomersRepository @Inject constructor(
             .sortedByDescending { it.date }
     }
 
+    /** Line-item code/name per invoice for this customer, used to broaden ledger search (fb-07). */
+    fun observeLineItemInfo(customerId: Long): Flow<List<InvoiceLineItemInfo>> =
+        salesInvoiceDao.observeLineItemInfoForCustomer(customerId)
+
     suspend fun getById(id: Long): CustomerEntity? = customerDao.getById(id)
 
     fun observeById(id: Long): Flow<CustomerEntity?> = customerDao.observeById(id)
@@ -40,8 +45,23 @@ class CustomersRepository @Inject constructor(
         return "0C${next.toString().padStart(4, '0')}"
     }
 
+    suspend fun isCodeTaken(code: String): Boolean = customerDao.getByCode(code) != null
+
+    /** Consumes the next auto-sequence code, e.g. when the suggested code is kept as-is. */
     suspend fun create(name: String, phoneCountryCode: String?, phone: String?, address: String?, priceLevel: Int): Long {
         val code = entityCodeSequenceDao.nextCode(EntityCodeSequenceEntity.CUSTOMER, "0C")
+        return createWithCode(code, name, phoneCountryCode, phone, address, priceLevel)
+    }
+
+    /** Inserts with a caller-supplied code without touching the auto-sequence counter. */
+    suspend fun createWithCode(
+        code: String,
+        name: String,
+        phoneCountryCode: String?,
+        phone: String?,
+        address: String?,
+        priceLevel: Int,
+    ): Long {
         return customerDao.insert(
             CustomerEntity(
                 code = code,

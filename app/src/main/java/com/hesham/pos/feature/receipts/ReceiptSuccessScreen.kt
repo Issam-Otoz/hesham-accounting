@@ -1,6 +1,5 @@
 package com.hesham.pos.feature.receipts
 
-import android.widget.Toast
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -28,12 +27,10 @@ import com.hesham.pos.core.designsystem.theme.BalanceCredit
 import com.hesham.pos.core.printing.PdfExporter
 import com.hesham.pos.core.printing.PrintSettingsViewModel
 import com.hesham.pos.core.printing.ReceiptPrintRenderer
-import com.hesham.pos.core.printing.SaveToDownloads
 import com.hesham.pos.core.printing.ShareSender
 import com.hesham.pos.core.printing.dispatchPrint
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 
 @Composable
 fun ReceiptSuccessRoute(
@@ -59,20 +56,6 @@ fun ReceiptSuccessRoute(
                 }
             }
         },
-        onSave = {
-            val receipt = uiState.receipt
-            if (receipt != null) {
-                scope.launch(Dispatchers.Default) {
-                    val doc = buildReceiptPrintDocument(context, receipt, uiState.customerName)
-                    val bitmap = ReceiptPrintRenderer.render(context, doc)
-                    val uri = PdfExporter.export(context, bitmap, receipt.number)
-                    SaveToDownloads.save(context, uri, receipt.number)
-                    withContext(Dispatchers.Main) {
-                        Toast.makeText(context, context.getString(R.string.print_saved_to_downloads), Toast.LENGTH_SHORT).show()
-                    }
-                }
-            }
-        },
         onSend = {
             val receipt = uiState.receipt
             if (receipt != null) {
@@ -88,12 +71,14 @@ fun ReceiptSuccessRoute(
     )
 }
 
-/** Receipt success — Figma node 10:452. Has an extra "حفظ" (save) button vs. the invoice success screen. */
+/**
+ * Receipt success — Figma node 10:452 originally had an extra "حفظ" (save) button vs. the invoice
+ * success screen, but client feedback round 3 asked for it to be dropped ("ما في داعي لحفظ بسند القبض").
+ */
 @Composable
 fun ReceiptSuccessScreen(
     receiptNumber: String,
     onPrint: () -> Unit = {},
-    onSave: () -> Unit = {},
     onSend: () -> Unit = {},
     onDone: () -> Unit,
 ) {
@@ -130,11 +115,6 @@ fun ReceiptSuccessScreen(
                 PrimaryButton(
                     text = stringResource(R.string.action_print),
                     onClick = onPrint,
-                    modifier = Modifier.fillMaxWidth(),
-                )
-                PrimaryButton(
-                    text = stringResource(R.string.action_save),
-                    onClick = onSave,
                     modifier = Modifier.fillMaxWidth(),
                 )
                 PrimaryButton(

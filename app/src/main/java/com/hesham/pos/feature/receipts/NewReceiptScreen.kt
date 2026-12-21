@@ -1,5 +1,7 @@
 package com.hesham.pos.feature.receipts
 
+import com.hesham.pos.feature.sales.CurrencyChoiceScreen
+import com.hesham.pos.core.domain.PaymentCurrency
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -53,7 +55,18 @@ fun NewReceiptScreen(
     onConversionRateChange: (String) -> Unit,
     onSypAmountChange: (String) -> Unit,
     onDone: () -> Unit,
+    onChooseCurrency: (PaymentCurrency, String) -> Unit,
 ) {
+    // Client: every new receipt opens on the same dollars / pounds choice as a new invoice.
+    if (uiState.currency == null) {
+        CurrencyChoiceScreen(
+            title = stringResource(R.string.home_new_receipt),
+            prompt = stringResource(R.string.currency_choice_prompt_receipt),
+            onBack = onBack,
+            onChoose = onChooseCurrency,
+        )
+        return
+    }
     Scaffold(
         topBar = {
             TopAppBar(
@@ -98,19 +111,25 @@ fun NewReceiptScreen(
                     customer.displayPhone()?.let { Text("${stringResource(R.string.customer_field_phone)} : $it") }
                     customer.address?.let { Text("${stringResource(R.string.customer_field_address)} : $it") }
                     Text(
-                        text = "${stringResource(R.string.pick_customer_balance)} : ${customer.balance.formatUsd()}",
+                        text = "${stringResource(R.string.pick_customer_balance)} : ${uiState.formatBalance(customer.balance)}",
                         color = if (customer.balance > Money.ZERO) BalanceDebt else BalanceCredit,
                     )
 
-                    LabeledField(label = stringResource(R.string.payment_cash_usd), modifier = Modifier.padding(top = 16.dp)) {
-                        AppTextField(
-                            value = uiState.amountInput,
-                            onValueChange = onAmountChange,
-                            numeric = true,
-                            modifier = Modifier.fillMaxWidth(),
-                        )
+                    // Pounds receipt: no dollar-cash field (same as a pounds invoice).
+                    if (!uiState.isSypMode) {
+                        LabeledField(label = stringResource(R.string.payment_cash_usd), modifier = Modifier.padding(top = 16.dp)) {
+                            AppTextField(
+                                value = uiState.amountInput,
+                                onValueChange = onAmountChange,
+                                numeric = true,
+                                modifier = Modifier.fillMaxWidth(),
+                            )
+                        }
                     }
-                    LabeledField(label = stringResource(R.string.payment_conversion_rate)) {
+                    LabeledField(
+                        label = stringResource(R.string.payment_conversion_rate),
+                        modifier = if (uiState.isSypMode) Modifier.padding(top = 16.dp) else Modifier,
+                    ) {
                         AppTextField(
                             value = uiState.conversionRateInput,
                             onValueChange = onConversionRateChange,
@@ -119,13 +138,27 @@ fun NewReceiptScreen(
                         )
                     }
                     LabeledField(label = stringResource(R.string.payment_cash_syp)) {
-                        AppTextField(
-                            value = uiState.sypAmountInput,
-                            onValueChange = onSypAmountChange,
-                            enabled = uiState.isSypEnabled,
-                            numeric = true,
-                            modifier = Modifier.fillMaxWidth(),
-                        )
+                        // Dollar mode: typed as the dollar value paid in pounds (client), with
+                        // the pounds to collect shown underneath. Pounds mode: typed in pounds.
+                        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            AppTextField(
+                                value = uiState.sypAmountInput,
+                                onValueChange = onSypAmountChange,
+                                enabled = uiState.isSypEnabled,
+                                numeric = true,
+                                placeholder = stringResource(
+                                    if (uiState.isSypMode) R.string.payment_cash_syp_hint_syp else R.string.payment_cash_syp_hint,
+                                ),
+                                modifier = Modifier.fillMaxWidth(),
+                            )
+                            uiState.sypEquivalent?.let {
+                                Text(
+                                    stringResource(R.string.payment_syp_equivalent, it.formatUsd()),
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = MaterialTheme.colorScheme.primary,
+                                )
+                            }
+                        }
                     }
                 }
                 PrimaryButton(

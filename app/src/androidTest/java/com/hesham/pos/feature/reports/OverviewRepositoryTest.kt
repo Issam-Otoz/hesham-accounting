@@ -26,11 +26,11 @@ import org.junit.Test
 import org.junit.runner.RunWith
 
 /**
- * Pins down [OverviewRepository]'s debt reconstruction math (anchored-backward-walk from the live
- * current value) and the sales/profit/cash-box arithmetic, using a hand-verified timeline. See the
- * repository's own doc comment for why debt history is an approximation (current avgCost applied
- * retroactively) while cash box is an exact reconstruction (it has a real ledger) and the "current"
- * snapshot numbers are always exact.
+ * Pins down [OverviewRepository]'s capital reconstruction math (anchored-backward-walk of each
+ * item's qtyOnHand from the live current value) and the sales/profit/cash-box arithmetic, using a
+ * hand-verified timeline. See the repository's own doc comment for why capital history is an
+ * approximation (current avgCost applied retroactively) while cash box is an exact reconstruction
+ * (it has a real ledger) and the "current" snapshot numbers are always exact.
  */
 @RunWith(AndroidJUnit4::class)
 class OverviewRepositoryTest {
@@ -58,9 +58,8 @@ class OverviewRepositoryTest {
         )
         repository = OverviewRepository(
             database.salesInvoiceDao(),
-            database.receiptDao(),
-            database.customerDao(),
             database.itemDao(),
+            database.purchaseInvoiceDao(),
             cashBoxRepository,
         )
 
@@ -86,11 +85,11 @@ class OverviewRepositoryTest {
         // cash +5 -> cash box running 5
         sale(daysAgo = 4, qty = 2, price = "9", debt = "18", paidUsdCash = "5") // cogs8 profit10 qty8 debts18
         receipt(daysAgo = 3, amount = "10") // debts8 (prevEnd); cash box running 5+10=15 (receipts are cash in)
-        deposit(daysAgo = 3, amount = "20") // cash box running 15+20=35
+        deposit(daysAgo = 3, amount = "20") // a "دفعة" is money OUT of the cash box; cash box running 15-20=-5
         purchase(daysAgo = 2, qty = 12, unitCost = "4") // qty20 avgCost4 (start)
-        // cash 10 USD + 100/10 SYP->USD = 20 -> cash box running 35+20=55
+        // cash 10 USD + 100/10 SYP->USD = 20 -> cash box running -5+20=15
         sale(daysAgo = 1, qty = 5, price = "10", debt = "50", paidUsdCash = "10", paidSypCash = "100", conversionRate = "10") // cogs20 profit30 qty15 debts58
-        receipt(daysAgo = 0, amount = "20") // debts38 (end/today); cash box running 55+20=75
+        receipt(daysAgo = 0, amount = "20") // debts38 (end/today); cash box running 15+20=35
     }
 
     @After
@@ -174,22 +173,24 @@ class OverviewRepositoryTest {
     }
 
     @Test
-    fun debtsIsLiveNowButReconstructsAnApproximateHistoricalSeries() = runTest {
+    fun capitalIsLiveNowButReconstructsAnApproximateHistoricalSeries() = runTest {
         val data = repository.load(today.minusDays(2), today)
 
-        // Current debts = sum of positive customer balances = 38.
-        assertEquals(0, data.debts.total.amount.compareTo(Money.of("38").amount))
-        assertSeriesEquals(listOf("8", "58", "38"), data.debts.series)
+        // Current capital = qtyOnHand(15) x avgCost(4) = 60.
+        assertEquals(0, data.capital.total.amount.compareTo(Money.of("60").amount))
+        // today-2 (after the day-2 purchase, qty 20): 80. today-1 (after the day-1 sale, qty 15): 60. today: 60 (unchanged).
+        assertSeriesEquals(listOf("80", "60", "60"), data.capital.series)
     }
 
     @Test
     fun cashBoxReflectsDepositsSalesInvoiceCashAndReceiptsButNotDebt() = runTest {
         val data = repository.load(today.minusDays(2), today)
 
-        // today-4: sale cash +5. today-3: receipt +10, deposit +20 -> running 35 (as of the query's start, today-2).
-        // today-1: sale cash 10 USD + (100 SYP / rate 10 = 10 USD) = +20 -> running 55.
-        // today: receipt +20 -> running 75.
-        assertEquals(0, data.cashBox.total.amount.compareTo(Money.of("75").amount))
-        assertSeriesEquals(listOf("35", "55", "75"), data.cashBox.series)
+        // today-4: sale cash +5. today-3: receipt +10, deposit -20 (a "دفعة" is money OUT of the cash
+        // box, not in) -> running -5 (as of the query's start, today-2).
+        // today-1: sale cash 10 USD + (100 SYP / rate 10 = 10 USD) = +20 -> running 15.
+        // today: receipt +20 -> running 35.
+        assertEquals(0, data.cashBox.total.amount.compareTo(Money.of("35").amount))
+        assertSeriesEquals(listOf("-5", "15", "35"), data.cashBox.series)
     }
 }

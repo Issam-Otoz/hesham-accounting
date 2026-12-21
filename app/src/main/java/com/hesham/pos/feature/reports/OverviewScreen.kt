@@ -15,7 +15,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.AccountBalanceWallet
 import androidx.compose.material.icons.filled.AttachMoney
-import androidx.compose.material.icons.filled.MoneyOff
+import androidx.compose.material.icons.filled.Inventory2
 import androidx.compose.material.icons.filled.ShoppingCart
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -40,7 +40,6 @@ import com.hesham.pos.core.designsystem.components.ChartEmptyState
 import com.hesham.pos.core.designsystem.components.LabeledField
 import com.hesham.pos.core.designsystem.components.LineChart
 import com.hesham.pos.core.designsystem.theme.BalanceCredit
-import com.hesham.pos.core.designsystem.theme.BalanceDebt
 import com.hesham.pos.core.designsystem.theme.LabelPillBackground
 import com.hesham.pos.core.ui.formatUsd
 import java.math.BigDecimal
@@ -48,7 +47,13 @@ import java.math.RoundingMode
 import java.time.format.DateTimeFormatter
 import kotlin.math.absoluteValue
 
-private val chartDateFormatter = DateTimeFormatter.ofPattern("d MMM")
+private val dailyChartDateFormatter = DateTimeFormatter.ofPattern("d MMM")
+private val monthlyChartDateFormatter = DateTimeFormatter.ofPattern("MMM yyyy")
+
+private fun chartDateFormatterFor(granularity: ChartGranularity): DateTimeFormatter = when (granularity) {
+    ChartGranularity.MONTHLY -> monthlyChartDateFormatter
+    ChartGranularity.DAILY, ChartGranularity.WEEKLY -> dailyChartDateFormatter
+}
 
 /** Overview — see [OverviewRepository]'s doc comment for the full design rationale. */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -116,9 +121,9 @@ fun OverviewRoute(
                         modifier = Modifier.weight(1f),
                     )
                     StatCard(
-                        label = stringResource(R.string.overview_total_debts),
-                        icon = Icons.Filled.MoneyOff,
-                        metric = data.debts,
+                        label = stringResource(R.string.overview_capital),
+                        icon = Icons.Filled.Inventory2,
+                        metric = data.capital,
                         modifier = Modifier.weight(1f),
                     )
                 }
@@ -126,7 +131,7 @@ fun OverviewRoute(
                 ChartSection(title = stringResource(R.string.overview_total_sales), metric = data.sales, lineColor = MaterialTheme.colorScheme.primary)
                 ChartSection(title = stringResource(R.string.overview_net_profit), metric = data.profit, lineColor = BalanceCredit)
                 ChartSection(title = stringResource(R.string.overview_cash_box), metric = data.cashBox, lineColor = MaterialTheme.colorScheme.primary)
-                ChartSection(title = stringResource(R.string.overview_total_debts), metric = data.debts, lineColor = BalanceDebt)
+                ChartSection(title = stringResource(R.string.overview_capital), metric = data.capital, lineColor = MaterialTheme.colorScheme.primary)
             }
         }
     }
@@ -158,9 +163,10 @@ private fun ChartSection(title: String, metric: OverviewMetric, lineColor: Color
         if (metric.series.isEmpty()) {
             ChartEmptyState(message = stringResource(R.string.overview_no_data))
         } else {
+            val formatter = chartDateFormatterFor(metric.granularity)
             LineChart(
                 values = metric.series.map { it.value.amount.toFloat() },
-                xLabels = metric.series.map { it.date.format(chartDateFormatter) },
+                xLabels = metric.series.map { it.date.format(formatter) },
                 lineColor = lineColor,
                 yAxisLabelFormatter = { formatCompact(it) },
                 modifier = Modifier.padding(top = 8.dp),

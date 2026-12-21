@@ -81,4 +81,41 @@ class PaymentSplitterTest {
         )
         assertEquals(0, split.debtUsd.amount.compareTo(Money.of("-50").amount))
     }
+
+    @Test
+    fun `usd-value entry converts the syp part to pounds and keeps debt in exact dollars`() {
+        // 1.25 USD of a 6.25 invoice settled in pounds at 15,525 → collect 19,406.25 SYP, 5 left as debt
+        val split = PaymentSplitter.manualEntryUsdValue(
+            total = Money.of("6.25"),
+            cashUsd = Money.ZERO,
+            cashSypUsdValue = Money.of("1.25"),
+            conversionRate = Money.of("15525"),
+        )
+        assertEquals(0, split.cashSyp.amount.compareTo(Money.of("19406.25").amount))
+        assertEquals(0, split.debtUsd.amount.compareTo(Money.of("5").amount))
+    }
+
+    @Test
+    fun `usd-value entry combines dollar cash and the syp part`() {
+        val split = PaymentSplitter.manualEntryUsdValue(
+            total = total,
+            cashUsd = Money.of("30"),
+            cashSypUsdValue = Money.of("20"),
+            conversionRate = Money.of("10000"),
+        )
+        assertEquals(0, split.cashSyp.amount.compareTo(Money.of("200000").amount))
+        assertEquals(0, split.debtUsd.amount.compareTo(Money.of("50").amount))
+    }
+
+    @Test
+    fun `usd-value entry ignores the syp part when no conversion rate is set`() {
+        val split = PaymentSplitter.manualEntryUsdValue(
+            total = total,
+            cashUsd = Money.of("30"),
+            cashSypUsdValue = Money.of("20"),
+            conversionRate = null,
+        )
+        assertEquals(Money.ZERO, split.cashSyp)
+        assertEquals(0, split.debtUsd.amount.compareTo(Money.of("70").amount))
+    }
 }

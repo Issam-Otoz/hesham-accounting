@@ -32,6 +32,7 @@ import com.hesham.pos.core.designsystem.components.PrimaryButton
 import com.hesham.pos.core.designsystem.components.SearchField
 import com.hesham.pos.core.designsystem.components.TableColumn
 import com.hesham.pos.core.ui.formatDate
+import com.hesham.pos.core.ui.formatQty
 import com.hesham.pos.core.ui.formatUsd
 import com.hesham.pos.core.ui.rememberIsExpandedWidth
 
@@ -78,7 +79,7 @@ fun PurchaseListRoute(
                         TableColumn(stringResource(R.string.purchases_column_invoice_number)) { Text(it.purchaseNumber) },
                         TableColumn(stringResource(R.string.purchases_column_item)) { Text(it.itemName) },
                         TableColumn(stringResource(R.string.purchases_column_item_code)) { Text(it.itemCode) },
-                        TableColumn(stringResource(R.string.purchases_column_qty)) { Text("${it.qty}") },
+                        TableColumn(stringResource(R.string.purchases_column_qty)) { Text(it.qty.formatQty()) },
                         TableColumn(stringResource(R.string.purchases_column_price)) { Text(it.unitCost.formatUsd()) },
                         TableColumn(stringResource(R.string.purchases_column_total)) { Text(it.lineTotal.formatUsd()) },
                         TableColumn(stringResource(R.string.purchases_column_net_total)) { Text(it.invoiceTotal.formatUsd()) },

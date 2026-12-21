@@ -4,9 +4,11 @@ import android.content.Context
 import com.hesham.pos.R
 import com.hesham.pos.core.database.entities.ReportEntity
 import com.hesham.pos.core.database.entities.ReportType
+import com.hesham.pos.core.domain.Money
 import com.hesham.pos.core.printing.PrintLine
 import com.hesham.pos.core.printing.TablePrintDocument
 import com.hesham.pos.core.ui.formatDate
+import com.hesham.pos.core.ui.formatQty
 import com.hesham.pos.core.ui.formatUsd
 
 /** Mirrors ReportDetailScreen's on-screen columns per type — see [TablePrintDocument]'s doc comment for why this isn't a receipt-width template. */
@@ -25,7 +27,10 @@ fun buildReportPrintDocument(context: Context, report: ReportEntity, uiState: Re
         }
     }
 
-    val (columns, rows) = when (report.type) {
+    // Client: "بجداول التقارير بده يكون دائماً بسفل الصفحة جمع للأعمدة" — same totals row as the
+    // on-screen table (see ReportDetailScreen), mirrored here for print/send.
+    val totalLabel = context.getString(R.string.report_column_total_row)
+    val (columns, rows, totalsRow) = when (report.type) {
         ReportType.SALES -> {
             val cols = listOf(
                 context.getString(R.string.invoices_column_date),
@@ -37,9 +42,14 @@ fun buildReportPrintDocument(context: Context, report: ReportEntity, uiState: Re
                 context.getString(R.string.invoice_line_column_total),
             )
             val data = uiState.salesRows.map { row ->
-                listOf(row.date.formatDate(), row.invoiceNumber, row.customerName, row.itemName, "${row.qty}", row.unitPrice.formatUsd(), row.lineTotal.formatUsd())
+                listOf(row.date.formatDate(), row.invoiceNumber, row.customerName, row.itemName, row.qty.formatQty(), row.unitPrice.formatUsd(), row.lineTotal.formatUsd())
             }
-            cols to data
+            val totals = listOf(
+                totalLabel, "", "", "",
+                uiState.salesRows.sumOf { it.qty }.formatQty(), "",
+                uiState.salesRows.fold(Money.ZERO) { acc, r -> acc + r.lineTotal }.formatUsd(),
+            )
+            Triple(cols, data, totals)
         }
         ReportType.PROFIT -> {
             val cols = listOf(
@@ -51,9 +61,14 @@ fun buildReportPrintDocument(context: Context, report: ReportEntity, uiState: Re
                 context.getString(R.string.report_column_profit),
             )
             val data = uiState.salesRows.map { row ->
-                listOf(row.date.formatDate(), row.invoiceNumber, row.customerName, row.itemName, "${row.qty}", row.profit.formatUsd())
+                listOf(row.date.formatDate(), row.invoiceNumber, row.customerName, row.itemName, row.qty.formatQty(), row.profit.formatUsd())
             }
-            cols to data
+            val totals = listOf(
+                totalLabel, "", "", "",
+                uiState.salesRows.sumOf { it.qty }.formatQty(),
+                uiState.salesRows.fold(Money.ZERO) { acc, r -> acc + r.profit }.formatUsd(),
+            )
+            Triple(cols, data, totals)
         }
         ReportType.INVENTORY -> {
             val cols = listOf(
@@ -65,9 +80,14 @@ fun buildReportPrintDocument(context: Context, report: ReportEntity, uiState: Re
                 context.getString(R.string.items_column_total),
             )
             val data = uiState.inventoryRows.map { row ->
-                listOf(row.itemCode, row.itemName, row.categoryName, "${row.qtyOnHand}", row.avgCost.formatUsd(), row.totalCost.formatUsd())
+                listOf(row.itemCode, row.itemName, row.categoryName, row.qtyOnHand.formatQty(), row.avgCost.formatUsd(), row.totalCost.formatUsd())
             }
-            cols to data
+            val totals = listOf(
+                totalLabel, "", "",
+                uiState.inventoryRows.sumOf { it.qtyOnHand }.formatQty(), "",
+                uiState.inventoryRows.fold(Money.ZERO) { acc, r -> acc + r.totalCost }.formatUsd(),
+            )
+            Triple(cols, data, totals)
         }
         ReportType.DEBT -> {
             val cols = listOf(
@@ -76,7 +96,8 @@ fun buildReportPrintDocument(context: Context, report: ReportEntity, uiState: Re
                 context.getString(R.string.report_column_debt),
             )
             val data = uiState.debtRows.map { row -> listOf(row.customerCode, row.customerName, row.debt.formatUsd()) }
-            cols to data
+            val totals = listOf(totalLabel, "", uiState.debtRows.fold(Money.ZERO) { acc, r -> acc + r.debt }.formatUsd())
+            Triple(cols, data, totals)
         }
     }
 
@@ -85,5 +106,6 @@ fun buildReportPrintDocument(context: Context, report: ReportEntity, uiState: Re
         headerLines = headerLines,
         columns = columns,
         rows = rows,
+        totalsRow = totalsRow,
     )
 }

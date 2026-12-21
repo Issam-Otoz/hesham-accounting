@@ -1,12 +1,14 @@
 package com.hesham.pos.core.sync
 
 import android.content.Context
-import android.net.Uri
+import android.content.pm.ApplicationInfo
 import android.util.Base64
 import com.google.firebase.Firebase
 import com.google.firebase.auth.auth
 import com.google.firebase.database.database
 import com.hesham.pos.core.backup.BackupManager
+import com.hesham.pos.core.backup.ItemImageStore
+import java.io.ByteArrayInputStream
 import com.hesham.pos.core.database.AppDatabase
 import java.io.File
 import kotlinx.coroutines.tasks.await
@@ -32,8 +34,14 @@ import kotlinx.coroutines.tasks.await
 object FirebaseSyncManager {
 
     private const val DATABASE_URL = "https://hesham-pos-default-rtdb.firebaseio.com"
-    private const val REMOTE_PATH = "backups/hesham"
-    private const val DB_NAME = "hesham.db"
+    private const val RELEASE_PATH = "backups/hesham"
+
+    // A debug build (emulator testing) must never overwrite the client's real backup, so it
+    // syncs to its own node. The installed release APK keeps using the original path.
+    private const val DEBUG_PATH = "backups/hesham-debug"
+
+    private fun remotePath(context: Context): String =
+        if (context.applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE != 0) DEBUG_PATH else RELEASE_PATH
 
     private suspend fun ensureSignedIn() {
         val auth = Firebase.auth
@@ -42,29 +50,66 @@ object FirebaseSyncManager {
         }
     }
 
-    /** Checkpoints the WAL, then uploads the live db file (base64-encoded) — overwrites whatever was last pushed. */
+    /**
+     * Uploads the live db file (base64-encoded) — overwriting whatever was last pushed — and then
+     * every item/category photo it references that the server does not already have.
+     *
+     * Photos are stored one per child under `images/` (key = file name without extension; names
+     * are random UUIDs, so a given name never changes content), with a tiny `imageIndex` node
+     * listing which ones exist. Reading only the index lets a push skip photos already uploaded
+     * and lets a pull fetch only the photos this device is missing, instead of moving every photo
+     * on every sync.
+     */
     suspend fun push(context: Context, database: AppDatabase) {
         ensureSignedIn()
-        database.openHelper.writableDatabase.query("PRAGMA wal_checkpoint(FULL)", emptyArray()).use { it.moveToFirst() }
-        val dbFile = context.getDatabasePath(DB_NAME)
-        val encoded = Base64.encodeToString(dbFile.readBytes(), Base64.NO_WRAP)
-        val ref = Firebase.database(DATABASE_URL).getReference(REMOTE_PATH)
-        ref.child("data").setValue(encoded).await()
+        BackupManager.checkpoint(database)
+        val dbFile = context.getDatabasePath(BackupManager.DB_NAME)
+        val ref = Firebase.database(DATABASE_URL).getReference(remotePath(context))
+
+        val images = ItemImageStore.referencedFiles(context, dbFile)
+        val alreadyUploaded = ref.child(IMAGE_INDEX).get().await().children.mapNotNull { it.key }.toSet()
+        images.forEach { (name, file) ->
+            val key = keyFor(name)
+            if (key !in alreadyUploaded) {
+                val encoded = Base64.encodeToString(ItemImageStore.compressedForUpload(file), Base64.NO_WRAP)
+                ref.child(IMAGES).child(key).setValue(encoded).await()
+                ref.child(IMAGE_INDEX).child(key).setValue(name).await()
+            }
+        }
+
+        // Database last: a pull that starts mid-push then still sees the previous, consistent
+        // database, whose photos were all uploaded by an earlier push.
+        val encodedDb = Base64.encodeToString(dbFile.readBytes(), Base64.NO_WRAP)
+        ref.child("data").setValue(encodedDb).await()
         ref.child("updatedAt").setValue(System.currentTimeMillis()).await()
     }
 
-    /** Downloads the last-pushed copy and overwrites local data; caller must restart the app after (see [BackupManager.restartApp]). */
+    /** Downloads the last-pushed copy plus any photos missing here, and overwrites local data; caller must restart the app after (see [BackupManager.restartApp]). */
     suspend fun pull(context: Context, database: AppDatabase) {
         ensureSignedIn()
-        val ref = Firebase.database(DATABASE_URL).getReference(REMOTE_PATH)
+        val ref = Firebase.database(DATABASE_URL).getReference(remotePath(context))
         val snapshot = ref.child("data").get().await()
         val encoded = requireNotNull(snapshot.getValue(String::class.java)) { "No backup has been pushed yet" }
-        val tempFile = File(context.cacheDir, "pulled_$DB_NAME")
-        try {
-            tempFile.writeBytes(Base64.decode(encoded, Base64.NO_WRAP))
-            BackupManager.import(context, database, Uri.fromFile(tempFile))
-        } finally {
-            tempFile.delete()
+
+        // Photos first, into the images folder: they only add files, so if this step fails part
+        // way the local database has not been touched yet.
+        val imagesDir = ItemImageStore.dir(context)
+        ref.child(IMAGE_INDEX).get().await().children.forEach { entry ->
+            val key = entry.key ?: return@forEach
+            val name = entry.getValue(String::class.java) ?: return@forEach
+            val target = File(imagesDir, File(name).name)
+            if (!target.exists()) {
+                val data = ref.child(IMAGES).child(key).get().await().getValue(String::class.java) ?: return@forEach
+                target.writeBytes(Base64.decode(data, Base64.NO_WRAP))
+            }
         }
+
+        BackupManager.importStream(context, database, ByteArrayInputStream(Base64.decode(encoded, Base64.NO_WRAP)))
     }
+
+    /** Realtime Database keys may not contain . # $ [ ] / — file names are UUID.jpg. */
+    private fun keyFor(fileName: String): String = fileName.substringBeforeLast('.').replace(Regex("[.#$\\[\\]/]"), "_")
+
+    private const val IMAGES = "images"
+    private const val IMAGE_INDEX = "imageIndex"
 }

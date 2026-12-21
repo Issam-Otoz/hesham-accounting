@@ -24,9 +24,9 @@ data class OverviewUiState(
 )
 
 /**
- * Overview — Figma node 1:1549. Date range, four stat cards (sales/profit/cash box/debts), and a
+ * Overview — Figma node 1:1549. Date range, four stat cards (sales/profit/cash box/capital), and a
  * daily trend chart per metric, all strictly bound to the selected range. See [OverviewRepository]'s
- * doc comment for the cash-box/debt judgment calls.
+ * doc comment for the cash-box/capital judgment calls.
  */
 @HiltViewModel
 class OverviewViewModel @Inject constructor(

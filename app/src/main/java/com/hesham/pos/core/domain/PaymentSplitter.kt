@@ -37,4 +37,22 @@ object PaymentSplitter {
         val debt = total - cashUsd - cashSypAsUsd
         return Split(cashUsd, cashSyp, debt)
     }
+
+    /**
+     * Same as [manualEntry], for the Payment screen's current input model: the SYP field is typed
+     * as [cashSypUsdValue] — the DOLLAR value of the part the customer settles in Syrian pounds —
+     * and [Split.cashSyp] is the pounds to collect for it (value × rate). Debt is taken straight
+     * from the dollar figures, so it never picks up a rounding error from converting to pounds and
+     * back. Without a usable rate the SYP part is ignored entirely, like [manualEntry].
+     */
+    fun manualEntryUsdValue(total: Money, cashUsd: Money, cashSypUsdValue: Money, conversionRate: Money?): Split {
+        if (conversionRate == null || !isSypEditable(conversionRate)) {
+            return Split(cashUsd = cashUsd, debtUsd = total - cashUsd)
+        }
+        return Split(
+            cashUsd = cashUsd,
+            cashSyp = cashSypUsdValue * conversionRate.amount,
+            debtUsd = total - cashUsd - cashSypUsdValue,
+        )
+    }
 }
